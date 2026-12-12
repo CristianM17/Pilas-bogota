@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 110" preserveAspectRatio="xMidYMax slice">
+  <path d="M0 110V62L70 34l55 22 80-46 75 40 60-20 90 34 70-44 90 38 65-18 70 30 75-22v62z" fill="#8c0b20"/>
+  <g fill="#ffcd00" opacity=".9">
+    <path d="M470 30h8v-9l4-5 4 5v9h10V19l3-4 3 4v11h6v10h-38z"/>
+  </g>
+  <g fill="#5e0715">
+    <path d="M0 110V88h30V70h22v18h16V78h26v20h20V60h18v38h24V82h30v16h18V46l9-8 9 8v52h22V74h26v24h20V66h16v32h28V84h34v14h20V56h24v42h18V78h30v20h22V64h14v34h30V86h28v12h24V72h22v26h30V80h26v18h24V68h20v30h23v12z"/>
+  </g>
+</svg>

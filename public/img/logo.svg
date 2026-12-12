@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Pilas, Bogotá">
+  <path d="M32 2C18.7 2 8 12.5 8 25.6 8 43 32 62 32 62s24-19 24-36.4C56 12.5 45.3 2 32 2z" fill="#c8102e" stroke="#ffcd00" stroke-width="3"/>
+  <circle cx="32" cy="26" r="16" fill="#ffcd00"/>
+  <rect x="28.5" y="15" width="7" height="15" rx="3.5" fill="#7a0a1c"/>
+  <circle cx="32" cy="36" r="4" fill="#7a0a1c"/>
+</svg>
