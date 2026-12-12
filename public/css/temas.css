@@ -1,0 +1,33 @@
+/* Tarjetas con la identidad de cada categoría: agua, luz y daños. */
+.evento { overflow: hidden; border: 0; border-left: 0; box-shadow: 0 4px 14px rgba(36,20,23,.12); }
+.evento > summary { position: relative; padding: .8rem; }
+.evento > summary::before { content: ""; flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25); background-color: var(--color); background-position: center; background-repeat: no-repeat; background-size: 60%; }
+
+.evento.agua > summary { background: #e3f1ff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='24' viewBox='0 0 120 24'%3E%3Cpath d='M0 14c15 0 15-9 30-9s15 9 30 9 15-9 30-9 15 9 30 9v10H0z' fill='%230b5cad' fill-opacity='.16'/%3E%3C/svg%3E") repeat-x left bottom; }
+.evento.agua > summary::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M12 2s7 8 7 13a7 7 0 0 1-14 0c0-5 7-13 7-13z'/%3E%3C/svg%3E"); }
+.evento.agua { border-bottom: 4px solid var(--agua); }
+
+.evento.luz > summary { background: #fff3bf url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M38 4 16 36h12l-4 24 24-34H34z' fill='%23a86400' fill-opacity='.12'/%3E%3C/svg%3E") repeat-x right center; }
+.evento.luz > summary::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M13 2 4 14h6l-1 8 10-13h-6z'/%3E%3C/svg%3E"); }
+.evento.luz { border-bottom: 4px solid #e0a500; }
+
+.evento.danos { border-top: 8px solid transparent; border-image: repeating-linear-gradient(-45deg, #ffcd00 0 12px, #241417 12px 24px) 8; border-width: 8px 0 0; }
+.evento.danos > summary { background: #f8e9f2; }
+.evento.danos > summary::before { border-radius: .6rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath fill-rule='evenodd' d='M12 3 2 20h20zm-1 6h2v5h-2zm0 7h2v2h-2z'/%3E%3C/svg%3E"); }
+
+.titulo-evento strong { font-family: Poppins, system-ui, sans-serif; }
+.firma { font-size: .9rem; color: #5c4a4d; }
+
+.marca > div { flex: 1; min-width: 0; }
+.marca { flex-wrap: wrap; }
+.mis-alertas { border-radius: 2rem; }
+
+.modo { display: block; width: 100%; text-align: left; margin-bottom: .6rem; padding: .9rem 1rem; background: #fff; border: 2px solid var(--rojo); border-radius: .75rem; }
+.modo strong { display: block; font-family: Poppins, system-ui, sans-serif; }
+.modo:hover { background: var(--crema); }
+
+.chat { display: flex; flex-direction: column; align-items: flex-start; max-height: 40vh; overflow-y: auto; margin-bottom: .75rem; }
+.burbuja { max-width: 85%; padding: .55rem .8rem; border-radius: 1rem; margin-bottom: .5rem; }
+.burbuja.asistente { background: var(--crema); border: 1px solid #e8dcc0; border-bottom-left-radius: .2rem; }
+.burbuja.persona { align-self: flex-end; background: var(--vino); color: #fff; border-bottom-right-radius: .2rem; }
+.alerta-guardada { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .5rem .7rem; margin-bottom: .4rem; border: 1px solid #e8dcc0; border-radius: .5rem; }

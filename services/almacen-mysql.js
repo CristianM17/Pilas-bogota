@@ -44,7 +44,7 @@ const TABLAS = [
 ];
 
 const COLUMNAS = `id, categoria, subcategoria_id AS subcategoriaId, descripcion, lat, lng, localidad, barrio,
-  estado, sigue, resuelto, inapropiado, prueba, creado, autor, foto IS NOT NULL AS tieneFoto`;
+  estado, sigue, resuelto, inapropiado, prueba, creado, autor, nombre_autor AS nombreAutor, foto IS NOT NULL AS tieneFoto`;
 
 const fila = (r) => ({ ...r, prueba: Boolean(r.prueba), tieneFoto: Boolean(r.tieneFoto) });
 
@@ -70,11 +70,14 @@ function crearAlmacenMysql(config) {
 
   return {
     tipo: 'mysql',
+    pool,
     async iniciar() {
       for (const sql of TABLAS) await pool.query(sql);
       // Las bases creadas antes de esta versión no tienen la columna del autor.
       const [columnas] = await pool.query("SHOW COLUMNS FROM qp_reportes LIKE 'autor'");
       if (!columnas.length) await pool.query("ALTER TABLE qp_reportes ADD COLUMN autor CHAR(64) NOT NULL DEFAULT ''");
+      const [conNombre] = await pool.query("SHOW COLUMNS FROM qp_reportes LIKE 'nombre_autor'");
+      if (!conNombre.length) await pool.query("ALTER TABLE qp_reportes ADD COLUMN nombre_autor VARCHAR(30) NOT NULL DEFAULT ''");
     },
     async subcategorias() {
       const [filas] = await pool.query('SELECT id, categoria, nombre, clave, origen FROM qp_subcategorias ORDER BY id');
@@ -107,9 +110,9 @@ function crearAlmacenMysql(config) {
     },
     async crearReporte(d) {
       const [res] = await pool.query(
-        `INSERT INTO qp_reportes (categoria, subcategoria_id, descripcion, lat, lng, localidad, barrio, foto, prueba, creado, dispositivo, autor)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [d.categoria, d.subcategoriaId, d.descripcion, d.lat, d.lng, d.localidad, d.barrio, d.foto, d.prueba ? 1 : 0, d.creado, d.dispositivo, d.autor || '']
+        `INSERT INTO qp_reportes (categoria, subcategoria_id, descripcion, lat, lng, localidad, barrio, foto, prueba, creado, dispositivo, autor, nombre_autor)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [d.categoria, d.subcategoriaId, d.descripcion, d.lat, d.lng, d.localidad, d.barrio, d.foto, d.prueba ? 1 : 0, d.creado, d.dispositivo, d.autor || '', d.nombreAutor || '']
       );
       return uno(res.insertId);
     },

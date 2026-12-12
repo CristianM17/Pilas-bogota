@@ -95,7 +95,7 @@ function crearReglas(almacen, { reloj = Date.now } = {}) {
       r.estado === 'activo' && r.subcategoriaId === Number(datos.subcategoriaId) && metros(aqui, r) <= RADIO_DUPLICADO_M);
   }
 
-  async function crear(datos, origen, autorId) {
+  async function crear(datos, origen, autorId, nombreAutor = '') {
     const aqui = punto(datos);
     const descripcion = String(datos.descripcion || '').replace(/\s+/g, ' ').trim();
     if (descripcion.length < 8 || descripcion.length > 300) throw new Rechazo('Describe lo que pasa en 8 a 300 letras.');
@@ -140,7 +140,8 @@ function crearReglas(almacen, { reloj = Date.now } = {}) {
       prueba: false,
       creado: new Date(reloj()).toISOString(),
       dispositivo: huella(origen),
-      autor: huellaAutor(autorId)
+      autor: huellaAutor(autorId),
+      nombreAutor
     });
   }
 

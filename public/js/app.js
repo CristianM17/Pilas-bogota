@@ -50,12 +50,17 @@
     }
   }
 
+  // La sesión solo existe si la persona creó alertas.
+  function sesion() {
+    try { return localStorage.getItem('qp-sesion') || ''; } catch (error) { return ''; }
+  }
+
   async function leer(ruta, cuerpo) {
     const opciones = cuerpo ? {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Dispositivo': dispositivo() },
+      headers: { 'Content-Type': 'application/json', 'X-Dispositivo': dispositivo(), 'X-Sesion': sesion() },
       body: JSON.stringify(cuerpo)
-    } : { headers: { 'X-Dispositivo': dispositivo() } };
+    } : { headers: { 'X-Dispositivo': dispositivo(), 'X-Sesion': sesion() } };
     const res = await fetch(ruta, opciones);
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(json.error || 'No se pudo completar la solicitud.');
@@ -124,7 +129,7 @@
     etiquetas.append(crear('span', 'Reporte de usuario, sin verificar', 'etiqueta'));
     if (r.prueba) etiquetas.append(crear('span', 'Dato de prueba', 'etiqueta'));
     if (r.mio) etiquetas.append(crear('span', 'Lo reportaste tú', 'etiqueta etiqueta-mio'));
-    cuerpo.append(etiquetas, crear('p', r.descripcion, 'descripcion'));
+    cuerpo.append(etiquetas, crear('p', r.descripcion, 'descripcion'), crear('p', `Reportado por: ${r.nombreAutor || 'Anónimo'}`, 'firma'));
     const novedades = [...(r.novedades || [])].reverse();
     if (novedades.length) {
       const historial = crear('ol', '', 'historial');
@@ -595,6 +600,7 @@
 
     window.QP = {
       $, crear, leer, nombres, actualizarReportes,
+      barrios: () => barrios,
       mapa: () => mapa,
       subcategorias: () => subcategorias
     };

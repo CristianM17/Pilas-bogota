@@ -25,7 +25,7 @@ function crearAlmacenMemoria() {
       return reportes.filter((r) => r.estado !== 'oculto').map(publico).reverse();
     },
     async crearReporte(datos) {
-      const reporte = { id: reportes.length + 1, estado: 'activo', sigue: 0, resuelto: 0, inapropiado: 0, autor: '', novedades: [], ...datos };
+      const reporte = { id: reportes.length + 1, estado: 'activo', sigue: 0, resuelto: 0, inapropiado: 0, autor: '', nombreAutor: '', novedades: [], ...datos };
       reportes.push(reporte);
       return publico(reporte);
     },

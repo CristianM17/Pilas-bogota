@@ -22,6 +22,26 @@ document.addEventListener('qp-listo', () => {
     $('foto-regla').textContent = categoria === 'danos' ? '(obligatoria)' : '(opcional)';
   }
 
+  // Quién firma el reporte: la cuenta, si hay sesión, o anónimo.
+  function pintarFirma() {
+    const cuenta = window.QP.cuenta;
+    $('bloque-anonimo').hidden = !cuenta;
+    $('firma').textContent = !cuenta ? 'Se publicará como anónimo. Entra en "Mis alertas" si quieres firmarlo.'
+      : $('r-anonimo').checked ? 'Se publicará como anónimo.' : `Se publicará con el nombre ${cuenta.nombre}.`;
+  }
+
+  // Si viene del asistente, el formulario llega lleno para revisarlo.
+  function usarBorrador() {
+    const b = window.QP.borrador;
+    if (!b) return;
+    window.QP.borrador = null;
+    $('r-descripcion').value = b.descripcion;
+    $('r-categoria').value = b.categoria;
+    llenarTipos(b.subcategoriaId ? String(b.subcategoriaId) : 'nuevo');
+    if (!b.subcategoriaId) $('r-nueva').value = b.nueva || '';
+    $('sugerencia').textContent = 'Preparado por el asistente. Revísalo y agrega la foto antes de publicar.';
+  }
+
   function abrir(lat, lng) {
     modoElegir(false);
     punto = { lat, lng };
@@ -36,6 +56,8 @@ document.addEventListener('qp-listo', () => {
     $('sugerencia').textContent = '';
     $('lugar').textContent = `Punto elegido: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
     llenarTipos();
+    usarBorrador();
+    pintarFirma();
     $('dialogo').showModal();
   }
 
@@ -90,6 +112,7 @@ document.addEventListener('qp-listo', () => {
       nuevaSubcategoria: sub === 'nuevo' ? $('r-nueva').value : '',
       descripcion: $('r-descripcion').value,
       barrio: $('r-barrio').value,
+      anonimo: $('r-anonimo').checked,
       foto
     };
     $('publicar').disabled = true;
@@ -161,11 +184,12 @@ document.addEventListener('qp-listo', () => {
     }
   });
 
-  $('reportar').addEventListener('click', () => {
+  window.QP.elegirPunto = () => {
     modoElegir(true);
     $('usar-ubicacion').focus();
-  });
-  $('cancelar-elegir').addEventListener('click', () => modoElegir(false));
+  };
+  $('r-anonimo').addEventListener('change', pintarFirma);
+  $('cancelar-elegir').addEventListener('click', () => { window.QP.borrador = null; modoElegir(false); });
   $('usar-centro').addEventListener('click', () => {
     if (!mapa()) return;
     const c = mapa().getCenter();
