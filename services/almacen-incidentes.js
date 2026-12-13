@@ -1,4 +1,4 @@
-// Persistent Urban Incident Store — SQLite WAL multiproceso (`node:sqlite`, nativo en Node 24+).
+// Persistent Urban Incident Store — SQLite WAL multiproceso (ver `sqlite.js`).
 // Comparte datos de forma ACID entre el recolector autónomo (PAUDC) y el servidor web/SERAPH (server.js),
 // conservando todos los incidentes, capa de infraestructura independiente, salud de fuentes,
 // registros rechazados, bloqueos del planificador y heartbeats tras reinicios.
@@ -6,7 +6,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
+const { DatabaseSync } = require('./sqlite');
 
 const DEFAULT_DB_PATH = path.join(__dirname, '..', 'data', 'pilas_urban.db');
 
