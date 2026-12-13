@@ -860,6 +860,13 @@ async function crearAplicacion() {
   return { app, almacen, ia, puie, suve, store };
 }
 
+// Sin los audios la app funciona igual: un fallo aquí no debe impedir el arranque.
+try {
+  require('./services/audios').restaurar();
+} catch (error) {
+  console.warn('No se pudieron restaurar los audios:', error.message);
+}
+
 async function iniciar() {
   const { app, almacen, ia, puie, suve } = await crearAplicacion();
   const puerto = process.env.PORT || 3000;
