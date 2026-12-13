@@ -123,7 +123,7 @@
     const solucionado = r.estado === 'solucionado';
     const { li, cuerpo } = evento(`reporte-${r.id}`, r.categoria,
       `${tipoDe(r)}${r.barrio ? ` en ${r.barrio}` : ''}`,
-      `${nombres.get(r.localidad)} · ${fecha(r.creado)}`,
+      `${nombres.get(r.localidad)} · ${fecha(r.creado)}${r.sigue ? ` · ${plural(r.sigue, 'confirma', 'confirman')}` : ''}`,
       solucionado ? 'Solucionado' : 'Activo', solucionado ? 'chip-ok' : 'chip-activo');
     const etiquetas = crear('p');
     etiquetas.append(crear('span', 'Reporte de usuario, sin verificar', 'etiqueta'));
@@ -326,11 +326,14 @@
   function pintarLista() {
     const categoria = categoriaElegida();
     const cortes = filtrados();
-    // Los solucionados van al final.
-    const ciudadanos = reportesFiltrados().sort((a, b) => (a.estado === 'solucionado') - (b.estado === 'solucionado'));
+    // Primero los que más personas confirman; los solucionados van al final.
+    const ciudadanos = reportesFiltrados().sort((a, b) => (a.estado === 'solucionado') - (b.estado === 'solucionado') || b.sigue - a.sigue);
     pintarCuentas();
     $('viendo').replaceChildren('Viendo ', crear('strong', categoria ? CATEGORIAS[categoria].toLowerCase() : 'todo'), ' en ', crear('strong', zona()));
     $('quitar').hidden = !categoria && !barrio && !$('f-localidad').value;
+    // El enlace abre la misma localidad que se está viendo.
+    const texto = `Mira qué pasa en ${$('f-localidad').value ? nombres.get($('f-localidad').value) : 'Bogotá'} antes de salir: ${window.location.href}`;
+    $('compartir').href = `https://wa.me/?text=${encodeURIComponent(texto)}`;
     Object.keys(CATEGORIAS).forEach((clave) => {
       $(`grupo-${clave}`).hidden = Boolean(categoria) && categoria !== clave;
       const suyos = ciudadanos.filter((r) => r.categoria === clave);
@@ -525,6 +528,24 @@
     actualizarResumen();
   }
 
+  function cercaDeMi() {
+    const decir = (texto) => { $('cerca-estado').textContent = texto; };
+    const sinPermiso = () => decir('No se pudo leer tu ubicación. Escribe el barrio o elige la localidad.');
+    if (!navigator.geolocation) return sinPermiso();
+    decir('Buscando tu ubicación...');
+    navigator.geolocation.getCurrentPosition(async (p) => {
+      try {
+        const zonaActual = await leer('api/zona', { lat: p.coords.latitude, lng: p.coords.longitude });
+        if (!zonaActual.localidad) return decir('Tu ubicación está fuera de Bogotá.');
+        elegir(zonaActual.localidad);
+        const nombre = nombres.get(zonaActual.localidad);
+        decir(zonaActual.barrio ? `Estás en ${zonaActual.barrio}. Ves toda la localidad de ${nombre}.` : `Estás en ${nombre}.`);
+      } catch (error) {
+        decir(error.message);
+      }
+    }, sinPermiso, { timeout: 10000 });
+  }
+
   let reintento = null;
   async function actualizarCortes() {
     clearTimeout(reintento);
@@ -590,6 +611,7 @@
       actualizarCortes();
     });
     iniciarBuscador();
+    $('cerca').addEventListener('click', cercaDeMi);
     leer('api/barrios')
       .then((r) => { barrios = r.barrios.map((b) => ({ ...b, clave: sinTildes(b.nombre) })); })
       .catch((error) => console.error(error));

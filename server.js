@@ -1,7 +1,7 @@
 const path = require('path');
 const express = require('express');
 const { LOCALIDADES } = require('./services/localidades');
-const { listaBarrios } = require('./services/ubicacion');
+const { listaBarrios, localidadDe, barrioDe } = require('./services/ubicacion');
 const { crearServicio } = require('./services/cortes');
 const { CATEGORIAS, sugerir } = require('./services/categorias');
 const { crearReglas, sembrar, publico, Rechazo } = require('./services/reportes');
@@ -124,6 +124,13 @@ async function iniciar() {
     res.type('image/jpeg').send(foto);
   }));
 
+  // La ubicación llega en el cuerpo para que no quede en la dirección, y no se guarda.
+  app.post('/api/zona', (req, res) => {
+    const lat = Number(req.body.lat);
+    const lng = Number(req.body.lng);
+    const localidad = Number.isFinite(lat) && Number.isFinite(lng) ? localidadDe(lat, lng) : null;
+    res.json({ localidad: localidad || null, barrio: localidad ? barrioDe(lat, lng) : '' });
+  });
   app.post('/api/asistente', ruta(async (req, res) => {
     res.json(await asistente(req.body.mensajes, await almacen.subcategorias()));
   }));

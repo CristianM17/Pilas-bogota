@@ -47,6 +47,10 @@
           <option value="">Toda Bogotá</option>
         </select>
       </div>
+      <div class="col-12">
+        <button type="button" class="btn btn-outline-dark" id="cerca">Cerca de mí</button>
+        <span class="fuente ms-1" id="cerca-estado" role="status"></span>
+      </div>
       <fieldset class="col-12">
         <legend class="paso">2. ¿Qué quieres ver?</legend>
         <div class="opciones">
@@ -64,6 +68,7 @@
 
     <div class="viendo">
       <p class="mb-0" id="viendo" role="status"></p>
+      <a class="btn btn-outline-dark btn-sm ms-auto" id="compartir" target="_blank" rel="noopener">Compartir por WhatsApp</a>
       <button type="button" class="btn btn-outline-dark btn-sm" id="quitar" hidden>Quitar filtros</button>
     </div>
     <p class="estado" id="estado" role="status">Consultando los cortes...</p>
@@ -98,7 +103,7 @@
         <div class="cuerpo">
           <h3 class="subtitulo">Cortes informados</h3>
           <ul class="list-unstyled" id="cortes-agua"></ul>
-          <h3 class="subtitulo">Reportes de la gente</h3>
+          <h3 class="subtitulo">Reportes de la gente, primero los más confirmados</h3>
           <ul class="list-unstyled" id="reportes-agua"></ul>
         </div>
       </details>
@@ -111,7 +116,7 @@
         <div class="cuerpo">
           <h3 class="subtitulo">Cortes informados</h3>
           <ul class="list-unstyled" id="cortes-luz"></ul>
-          <h3 class="subtitulo">Reportes de la gente</h3>
+          <h3 class="subtitulo">Reportes de la gente, primero los más confirmados</h3>
           <ul class="list-unstyled" id="reportes-luz"></ul>
         </div>
       </details>
@@ -122,7 +127,7 @@
           <span class="total" id="total-danos">0</span>
         </summary>
         <div class="cuerpo">
-          <h3 class="subtitulo">Reportes de la gente</h3>
+          <h3 class="subtitulo">Reportes de la gente, primero los más confirmados</h3>
           <ul class="list-unstyled" id="reportes-danos"></ul>
         </div>
       </details>
