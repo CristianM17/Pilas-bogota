@@ -1,3 +1,11 @@
 .env
+.env.*
+!.env.example
+.vercel/
 node_modules/
 data/cortes-ultimo.json
+data/voz-es.tar.gz
+data/pilas_urban.db
+data/pilas_urban.db-wal
+data/pilas_urban.db-shm
+data/paudc.log

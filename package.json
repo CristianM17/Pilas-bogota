@@ -2,18 +2,26 @@
   "name": "que-pasa-en-mi-ciudad",
   "version": "0.1.0",
   "private": true,
-  "description": "Mapa de novedades de Bogotá por localidad. Prototipo de hackatón.",
+  "description": "Mapa interactivo de Bogotá con cortes de servicios, cierres viales y reportes ciudadanos. SERAPH responde por voz o texto y ubica cada consulta en el mapa.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "verificar": "node scripts/verificar.js"
+    "verificar": "node scripts/verificar.js",
+    "preparar-voz": "node scripts/preparar-voz.js",
+    "benchmark:suve": "node scripts/benchmark-suve.js",
+    "paudc": "node paudc/collector.js",
+    "paudc:once": "node paudc/collector.js --once",
+    "paudc:backfill": "node paudc/collector.js --backfill"
   },
   "engines": {
-    "node": ">=18"
+    "node": "24.x"
   },
   "dependencies": {
     "express": "^4.21.0",
-    "mysql2": "^3.26.6"
+    "msedge-tts": "^2.1.1",
+    "mysql2": "^3.26.6",
+    "vosk-browser": "^0.0.8",
+    "ws": "^8.18.0"
   }
 }
