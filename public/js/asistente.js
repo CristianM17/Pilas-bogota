@@ -86,6 +86,8 @@ document.addEventListener('qp-listo', () => {
       $('c-estado').textContent = '';
       escucha.start();
     });
+  } else {
+    $('c-voz-aviso').hidden = false;
   }
 
   $('reportar').addEventListener('click', () => $('dialogo-modo').showModal());
