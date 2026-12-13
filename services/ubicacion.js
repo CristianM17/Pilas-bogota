@@ -45,4 +45,14 @@ function barrioDe(lat, lng) {
 
 const listaBarrios = () => barrios.map(({ nombre, localidad }) => ({ nombre, localidad }));
 
-module.exports = { localidadDe, barrioDe, listaBarrios, metros };
+// Encuadre calculado únicamente a partir de los polígonos del catálogo.
+function limitesBarrio(nombre, localidad) {
+  const puntos = barrios.filter((b) => b.nombre === nombre && b.localidad === localidad)
+    .flatMap((b) => b.anillos.flat());
+  if (!puntos.length) return null;
+  const lat = puntos.map((p) => p[1]);
+  const lng = puntos.map((p) => p[0]);
+  return [[Math.min(...lat), Math.min(...lng)], [Math.max(...lat), Math.max(...lng)]];
+}
+
+module.exports = { limitesBarrio, localidadDe, barrioDe, listaBarrios, metros };
