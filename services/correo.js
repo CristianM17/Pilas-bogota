@@ -1,3 +1,5 @@
+const { AVISO } = require('./plantillas-correo');
+
 // Envío de correos por la API HTTPS de Brevo. Las claves solo se leen del entorno.
 // Sin proveedor la app sigue funcionando; CORREO_DEMO=1 es solo para pruebas locales.
 function crearCorreo({ env = process.env, pedir = fetch, reloj = Date.now } = {}) {
@@ -7,7 +9,7 @@ function crearCorreo({ env = process.env, pedir = fetch, reloj = Date.now } = {}
   let dia = '';
   let enviados = 0;
 
-  async function enviar(para, asunto, texto) {
+  async function enviar(para, asunto, texto, html) {
     if (modo === 'demo') return true;
     if (modo === 'apagado') return false;
     const hoy = new Date(reloj()).toISOString().slice(0, 10);
@@ -22,7 +24,9 @@ function crearCorreo({ env = process.env, pedir = fetch, reloj = Date.now } = {}
           sender: { email: env.CORREO_REMITENTE, name: 'Pilas, Bogotá (prototipo)' },
           to: [{ email: para }],
           subject: asunto,
-          textContent: `${texto}\n\nPrototipo de hackatón. No es un canal oficial.`
+          // El texto plano queda como respaldo de la versión con diseño.
+          textContent: `${texto}\n\n${AVISO}`,
+          htmlContent: html
         }),
         signal: AbortSignal.timeout(10000)
       });

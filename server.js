@@ -10,6 +10,7 @@ const { canalDe } = require('./services/canales');
 const { crearCorreo } = require('./services/correo');
 const { crearCuentas } = require('./services/cuentas');
 const { cuentasMemoria, cuentasMysql } = require('./services/almacen-cuentas');
+const { eventoReporte, eventosVigentes } = require('./services/avisos');
 const { crearAsistente } = require('./services/asistente');
 const { crearAlmacenMemoria } = require('./services/almacen-memoria');
 const { crearAlmacenMysql, configDesdeEntorno } = require('./services/almacen-mysql');
@@ -101,13 +102,9 @@ async function iniciar() {
     const cuenta = await cuentas.deSesion(req.get('x-sesion'));
     const nombreAutor = cuenta && !req.body.anonimo ? cuenta.nombre : '';
     const reporte = await reglas.crear(req.body, origen(req), autor(req), nombreAutor);
-    const tipo = (await almacen.subcategorias()).find((s) => s.id === reporte.subcategoriaId);
-    const nombreTipo = (tipo && tipo.nombre) || reporte.categoria;
-    cuentas.notificar([{
-      clave: `reporte-${reporte.id}`, categoria: reporte.categoria, localidad: reporte.localidad,
-      barrios: reporte.barrio ? [reporte.barrio] : [],
-      texto: `Reporte sin verificar: ${nombreTipo}${reporte.barrio ? ` en ${reporte.barrio}` : ''}.`
-    }]).catch((error) => console.error(error));
+    const subcategorias = await almacen.subcategorias();
+    const tipo = subcategorias.find((s) => s.id === reporte.subcategoriaId);
+    cuentas.notificar([eventoReporte(reporte, subcategorias)]).catch((error) => console.error(error));
     res.status(201).json({ reporte: publico(reporte, autor(req)), canal: canalDe(reporte.categoria, tipo && tipo.nombre) });
   }));
   app.post('/api/reportes/:id/confirmar', ruta(async (req, res) => {
@@ -135,12 +132,10 @@ async function iniciar() {
     res.json(await asistente(req.body.mensajes, await almacen.subcategorias()));
   }));
 
-  async function avisarCortes() {
-    const { cortes } = await obtenerCortes();
-    await cuentas.notificar(cortes.map((c) => ({
-      clave: `corte-${c.id}`, categoria: c.servicio, localidad: c.localidad, barrios: c.barrios,
-      texto: `Corte de ${c.servicio} ${c.estado} en ${c.nombreLocalidad}${c.barrios.length ? ` (${c.barrios.slice(0, 6).join(', ')})` : ''}.`
-    })));
+  // Repasa lo vigente: cubre las alertas recién creadas y los correos que no salieron.
+  async function avisarVigentes() {
+    const [{ cortes }, reportes, subcategorias] = await Promise.all([obtenerCortes(), almacen.reportes(), almacen.subcategorias()]);
+    await cuentas.notificar(eventosVigentes(cortes, reportes, subcategorias));
   }
   const exigir = (fn) => ruta(async (req, res) => {
     const cuenta = await cuentas.deSesion(req.get('x-sesion'));
@@ -152,7 +147,7 @@ async function iniciar() {
   app.get('/api/cuenta', exigir(async (req, res, cuenta) => res.json({ cuenta: cuentas.publica(cuenta) })));
   app.post('/api/cuenta/alertas', exigir(async (req, res, cuenta) => {
     res.json({ cuenta: await cuentas.guardar(cuenta, req.body) });
-    avisarCortes().catch((error) => console.error(error));
+    avisarVigentes().catch((error) => console.error(error));
   }));
   app.post('/api/cuenta/salir', ruta(async (req, res) => {
     await cuentas.salir(req.get('x-sesion'));
@@ -162,7 +157,7 @@ async function iniciar() {
     await cuentas.borrar(cuenta);
     res.json({});
   }));
-  setInterval(() => avisarCortes().catch((error) => console.error(error)), 15 * 60 * 1000).unref();
+  setInterval(() => avisarVigentes().catch((error) => console.error(error)), 5 * 60 * 1000).unref();
 
   app.use(express.static(path.join(__dirname, 'public')));
 

@@ -5,6 +5,8 @@ const { cuentasMemoria } = require('../services/almacen-cuentas');
 const { crearCorreo } = require('../services/correo');
 const { crearAsistente } = require('../services/asistente');
 const { clave } = require('../services/categorias');
+const { correoCodigo, correoNovedades } = require('../services/plantillas-correo');
+const { eventosVigentes } = require('../services/avisos');
 
 function montar(env = { CORREO_DEMO: '1' }) {
   let ahora = 1000;
@@ -74,4 +76,23 @@ test('si el correo no sale, el aviso se reintenta', async () => {
   assert.strictEqual(await cuentas.notificar([evento]), 0);
   falla = false;
   assert.strictEqual(await cuentas.notificar([evento]), 1);
+});
+
+test('el correo con diseño escapa lo que escriben las personas', () => {
+  const html = correoNovedades([{ clave: 'reporte-1', categoria: 'danos', localidad: '12', texto: '<img src=x> en "A & B"' }]);
+  assert.ok(html.includes('&lt;img src=x&gt; en &quot;A &amp; B&quot;'));
+  assert.ok(!html.includes('<img'));
+  assert.ok(html.includes('Barrios Unidos'));
+  assert.ok(correoCodigo('123456').includes('123456'));
+});
+
+test('los reportes vigentes avisan por el barrio escrito o por el del mapa', () => {
+  const base = { categoria: 'danos', localidad: '14', subcategoriaId: 5, estado: 'activo', lat: 4.608260190109255, lng: -74.08995 };
+  const eventos = eventosVigentes([], [
+    { ...base, id: 1, barrio: 'Otro nombre' },
+    { ...base, id: 2, barrio: '', prueba: true },
+    { ...base, id: 3, barrio: '', estado: 'solucionado' }
+  ], [{ id: 5, nombre: 'Hueco' }]);
+  assert.deepStrictEqual(eventos.map((e) => e.clave), ['reporte-1']);
+  assert.strictEqual(coincide({ categoria: '', localidad: '14', barrio: 'Ricaurte' }, eventos[0]), true);
 });

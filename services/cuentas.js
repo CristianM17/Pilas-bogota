@@ -2,6 +2,7 @@
 const crypto = require('crypto');
 const { Rechazo } = require('./reportes');
 const { LOCALIDADES, normalizar } = require('./localidades');
+const { correoCodigo, correoNovedades } = require('./plantillas-correo');
 const { ofensivo, datosPersonales, CATEGORIAS } = require('./categorias');
 
 const VIGENCIA_CODIGO_MS = 10 * 60 * 1000;
@@ -75,7 +76,7 @@ function crearCuentas(almacen, correo, { reloj = Date.now, azar = () => crypto.r
     const codigo = String(azar()).padStart(6, '0');
     await almacen.guardarCodigo(destino, { huella: huella(`${destino}|${codigo}`), expira: reloj() + VIGENCIA_CODIGO_MS, intentos: 0 });
     const enviado = await correo.enviar(destino, 'Tu código para entrar',
-      `Tu código es ${codigo}. Vence en 10 minutos. Si no lo pediste, ignora este mensaje.`);
+      `Tu código es ${codigo}. Vence en 10 minutos. Si no lo pediste, ignora este mensaje.`, correoCodigo(codigo));
     if (!enviado) throw new Rechazo('No se pudo enviar el correo. Intenta más tarde.');
     // Solo en modo de demostración se devuelve el código.
     return correo.modo === 'demo' ? { codigoDemo: codigo } : {};
@@ -119,7 +120,7 @@ function crearCuentas(almacen, correo, { reloj = Date.now, azar = () => crypto.r
         if (cuenta.alertas.some((a) => coincide(a, evento)) && await almacen.marcarAviso(cuenta.id, evento.clave)) nuevos.push(evento);
       }
       if (!nuevos.length) continue;
-      if (await correo.enviar(cuenta.correo, 'Hay novedades en tus zonas', nuevos.map((e) => `- ${e.texto}`).join('\n'))) enviados += 1;
+      if (await correo.enviar(cuenta.correo, 'Hay novedades en tus zonas', nuevos.map((e) => `- ${e.texto}`).join('\n'), correoNovedades(nuevos))) enviados += 1;
       // Si no salió, se olvida la marca para reintentarlo después.
       else for (const evento of nuevos) await almacen.desmarcarAviso(cuenta.id, evento.clave);
     }
