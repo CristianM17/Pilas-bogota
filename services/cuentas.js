@@ -110,16 +110,18 @@ function crearCuentas(almacen, correo, { reloj = Date.now, azar = () => crypto.r
   }
 
   // Cada persona recibe un solo correo por evento.
-  async function notificar(eventos, { exceptoId } = {}) {
+  async function notificar(eventos) {
     if (correo.modo === 'apagado' || !eventos.length) return 0;
     let enviados = 0;
     for (const cuenta of await almacen.todas()) {
-      if (cuenta.id === exceptoId) continue;
       const nuevos = [];
       for (const evento of eventos) {
         if (cuenta.alertas.some((a) => coincide(a, evento)) && await almacen.marcarAviso(cuenta.id, evento.clave)) nuevos.push(evento);
       }
-      if (nuevos.length && await correo.enviar(cuenta.correo, 'Hay novedades en tus zonas', nuevos.map((e) => `- ${e.texto}`).join('\n'))) enviados += 1;
+      if (!nuevos.length) continue;
+      if (await correo.enviar(cuenta.correo, 'Hay novedades en tus zonas', nuevos.map((e) => `- ${e.texto}`).join('\n'))) enviados += 1;
+      // Si no salió, se olvida la marca para reintentarlo después.
+      else for (const evento of nuevos) await almacen.desmarcarAviso(cuenta.id, evento.clave);
     }
     return enviados;
   }

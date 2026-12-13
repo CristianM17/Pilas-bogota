@@ -37,7 +37,8 @@ function cuentasMemoria() {
       if (avisos.has(llave)) return false;
       avisos.add(llave);
       return true;
-    }
+    },
+    async desmarcarAviso(cuentaId, clave) { avisos.delete(`${cuentaId}|${clave}`); }
   };
 }
 
@@ -105,6 +106,9 @@ function cuentasMysql(pool) {
     async marcarAviso(cuentaId, clave) {
       const [res] = await pool.query('INSERT IGNORE INTO qp_avisos (cuenta_id, clave) VALUES (?, ?)', [cuentaId, clave.slice(0, 150)]);
       return res.affectedRows > 0;
+    },
+    async desmarcarAviso(cuentaId, clave) {
+      await pool.query('DELETE FROM qp_avisos WHERE cuenta_id = ? AND clave = ?', [cuentaId, clave.slice(0, 150)]);
     }
   };
 }

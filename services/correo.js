@@ -26,7 +26,11 @@ function crearCorreo({ env = process.env, pedir = fetch, reloj = Date.now } = {}
         }),
         signal: AbortSignal.timeout(10000)
       });
-      if (!res.ok) throw new Error(`el proveedor respondió ${res.status}`);
+      if (!res.ok) {
+        // El motivo del proveedor ayuda a corregir la configuración. No incluye la clave.
+        const detalle = await res.json().catch(() => ({}));
+        throw new Error(`el proveedor respondió ${res.status}: ${String(detalle.message || 'sin detalle').slice(0, 200)}`);
+      }
       return true;
     } catch (error) {
       console.error('No se pudo enviar el correo:', error.message);

@@ -107,7 +107,7 @@ async function iniciar() {
       clave: `reporte-${reporte.id}`, categoria: reporte.categoria, localidad: reporte.localidad,
       barrios: reporte.barrio ? [reporte.barrio] : [],
       texto: `Reporte sin verificar: ${nombreTipo}${reporte.barrio ? ` en ${reporte.barrio}` : ''}.`
-    }], { exceptoId: cuenta && cuenta.id }).catch((error) => console.error(error));
+    }]).catch((error) => console.error(error));
     res.status(201).json({ reporte: publico(reporte, autor(req)), canal: canalDe(reporte.categoria, tipo && tipo.nombre) });
   }));
   app.post('/api/reportes/:id/confirmar', ruta(async (req, res) => {

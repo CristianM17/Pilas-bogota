@@ -62,3 +62,16 @@ test('el asistente arma el borrador sin IA y pregunta si no entiende', async () 
   assert.ok((await conversar(['Algo muy raro pasa aquí'], subs)).pregunta);
   await assert.rejects(conversar(['Llamen al 3001234567 por el hueco'], subs), /datos personales/);
 });
+
+test('si el correo no sale, el aviso se reintenta', async () => {
+  let falla = true;
+  const correo = { modo: 'real', enviar: async (para, asunto) => !(falla && asunto.startsWith('Hay')) };
+  const cuentas = crearCuentas(cuentasMemoria(), { ...correo, modo: 'demo' }, { azar: () => 123456 });
+  await cuentas.pedirCodigo('a@example.com', 'ip');
+  const { token } = await cuentas.entrar('a@example.com', '123456', 'Vecina');
+  await cuentas.guardar(await cuentas.deSesion(token), { alertas: [{ categoria: '', localidad: '14', barrio: '' }] });
+  const evento = { clave: 'reporte-1', categoria: 'danos', localidad: '14', barrios: ['Ricaurte'], texto: 'Reporte' };
+  assert.strictEqual(await cuentas.notificar([evento]), 0);
+  falla = false;
+  assert.strictEqual(await cuentas.notificar([evento]), 1);
+});
