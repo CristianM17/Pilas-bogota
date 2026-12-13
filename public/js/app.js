@@ -25,6 +25,19 @@
     timeZone: 'America/Bogota', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'
   });
   const fecha = (valor) => (valor ? formatoFecha.format(new Date(valor)) : 'sin hora informada');
+  // Antigüedad corta para escanear la tarjeta: "hace 10 min", "en 2 h", "hace 3 días".
+  function relativo(valor) {
+    if (!valor) return '';
+    const ms = new Date(valor).getTime() - Date.now();
+    if (!Number.isFinite(ms)) return '';
+    const abs = Math.abs(Math.round(ms / 60000));
+    const decir = (n, uno, varios) => `${ms < 0 ? 'hace' : 'en'} ${n} ${n === 1 ? uno : varios}`;
+    if (abs < 1) return 'ahora';
+    if (abs < 60) return decir(abs, 'min', 'min');
+    const horas = Math.round(abs / 60);
+    if (horas < 24) return decir(horas, 'h', 'h');
+    return decir(Math.round(horas / 24), 'día', 'días');
+  }
   // La hora termina en "a. m." o "p. m.": evita el punto doble al cerrar una frase.
   const cierre = (texto) => (texto.endsWith('.') ? texto : `${texto}.`);
   const sinTildes = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -78,7 +91,7 @@
   }
 
   // Cada evento es un acordeón: el resumen se ve cerrado y el detalle al tocarlo.
-  function evento(clave, clase, titulo, subtitulo, estado, claseEstado) {
+  function evento(clave, clase, titulo, subtitulo, estado, claseEstado, confirmaciones = '') {
     const li = crear('li');
     const caja = crear('details', '', `evento ${clase}`);
     caja.id = clave;
@@ -86,7 +99,11 @@
     caja.addEventListener('toggle', () => { desplegados[caja.open ? 'add' : 'delete'](clave); });
     const cabeza = crear('summary');
     const texto = crear('span', '', 'titulo-evento');
-    texto.append(crear('strong', titulo), crear('small', subtitulo));
+    const linea = crear('small');
+    linea.append(subtitulo);
+    // Las confirmaciones se leen de un vistazo junto a la zona y la hora.
+    if (confirmaciones) linea.append(crear('span', confirmaciones, 'confirmaciones'));
+    texto.append(crear('strong', titulo), linea);
     cabeza.append(texto, crear('span', estado, `chip ${claseEstado}`));
     const cuerpo = crear('div', '', 'detalle');
     caja.append(cabeza, cuerpo);
@@ -123,13 +140,16 @@
     const solucionado = r.estado === 'solucionado';
     const { li, cuerpo } = evento(`reporte-${r.id}`, r.categoria,
       `${tipoDe(r)}${r.barrio ? ` en ${r.barrio}` : ''}`,
-      `${nombres.get(r.localidad)} · ${fecha(r.creado)}${r.sigue ? ` · ${plural(r.sigue, 'confirma', 'confirman')}` : ''}`,
-      solucionado ? 'Solucionado' : 'Activo', solucionado ? 'chip-ok' : 'chip-activo');
+      `${nombres.get(r.localidad)} · ${relativo(r.creado) || 'sin hora'}`,
+      solucionado ? 'Solucionado' : 'Activo', solucionado ? 'chip-ok' : 'chip-activo',
+      r.sigue ? plural(r.sigue, 'confirma', 'confirman') : '');
     const etiquetas = crear('p');
     etiquetas.append(crear('span', 'Reporte de usuario, sin verificar', 'etiqueta'));
     if (r.prueba) etiquetas.append(crear('span', 'Dato de prueba', 'etiqueta'));
     if (r.mio) etiquetas.append(crear('span', 'Lo reportaste tú', 'etiqueta etiqueta-mio'));
-    cuerpo.append(etiquetas, crear('p', r.descripcion, 'descripcion'), crear('p', `Reportado por: ${r.nombreAutor || 'Anónimo'}`, 'firma'));
+    cuerpo.append(etiquetas, crear('p', r.descripcion, 'descripcion'),
+      crear('p', `Reportado: ${fecha(r.creado)}`, 'fuente'),
+      crear('p', `Reportado por: ${r.nombreAutor || 'Anónimo'}`, 'firma'));
     const novedades = [...(r.novedades || [])].reverse();
     if (novedades.length) {
       const historial = crear('ol', '', 'historial');
@@ -269,8 +289,10 @@
     const servicio = corte.servicio === 'agua' ? 'agua' : 'luz';
     const enCurso = corte.estado === 'en curso';
     const { li, cuerpo } = evento(`corte-${corte.id}`, corte.servicio,
-      `Corte de ${servicio} en ${corte.nombreLocalidad}`, fecha(corte.inicio),
-      enCurso ? 'En curso' : 'Programado', enCurso ? 'chip-activo' : 'chip-programado');
+      `Corte de ${servicio} en ${corte.nombreLocalidad}`,
+      `${relativo(corte.inicio) || 'sin hora informada'}`,
+      enCurso ? 'En curso' : 'Programado', enCurso ? 'chip-activo' : 'chip-programado',
+      corte.barrios.length ? plural(corte.barrios.length, 'barrio', 'barrios') : '');
     cuerpo.append(crear('p', `Desde ${fecha(corte.inicio)} hasta ${fecha(corte.fin)}`, 'descripcion'));
     if (corte.barrios.length) {
       const chips = crear('ul', '', 'barrios');
@@ -329,10 +351,12 @@
     // Primero los que más personas confirman; los solucionados van al final.
     const ciudadanos = reportesFiltrados().sort((a, b) => (a.estado === 'solucionado') - (b.estado === 'solucionado') || b.sigue - a.sigue);
     pintarCuentas();
-    $('viendo').replaceChildren('Viendo ', crear('strong', categoria ? CATEGORIAS[categoria].toLowerCase() : 'todo'), ' en ', crear('strong', zona()));
+    $('viendo').replaceChildren('Estás viendo ', crear('strong', categoria ? CATEGORIAS[categoria].toLowerCase() : 'todo'), ' en ', crear('strong', zona()));
     $('quitar').hidden = !categoria && !barrio && !$('f-localidad').value;
-    // El enlace abre la misma localidad que se está viendo.
-    const texto = `Mira qué pasa en ${$('f-localidad').value ? nombres.get($('f-localidad').value) : 'Bogotá'} antes de salir: ${window.location.href}`;
+    // El enlace abre la misma zona que se está viendo y resume cuánto hay.
+    const total = cortes.length + ciudadanos.filter((r) => r.estado === 'activo').length;
+    const resumenZona = total ? `hay ${plural(total, 'novedad', 'novedades')}` : 'no hay novedades informadas';
+    const texto = `Mira qué pasa en ${zona()}: ${resumenZona}. ${window.location.href}`;
     $('compartir').href = `https://wa.me/?text=${encodeURIComponent(texto)}`;
     Object.keys(CATEGORIAS).forEach((clave) => {
       $(`grupo-${clave}`).hidden = Boolean(categoria) && categoria !== clave;

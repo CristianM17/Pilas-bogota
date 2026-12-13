@@ -18,6 +18,7 @@ document.addEventListener('qp-listo', () => {
   function pintar() {
     const cuenta = window.QP.cuenta;
     $('abrir-cuenta').textContent = cuenta ? `Mis alertas (${cuenta.nombre})` : 'Mis alertas';
+    $('abrir-cuenta').classList.toggle('con-cuenta', Boolean(cuenta));
     $('panel-cuenta').hidden = !cuenta;
     $('form-codigo').hidden = Boolean(cuenta);
     $('form-entrar').hidden = true;

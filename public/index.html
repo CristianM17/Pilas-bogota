@@ -3,10 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pilas, Bogotá</title>
+  <title>Pilas, Bogotá — Estado urbano en tiempo real</title>
   <link rel="icon" href="img/logo.svg" type="image/svg+xml">
-  <meta name="theme-color" content="#c8102e">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;700;800&display=swap">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
   <meta name="description" content="Cortes de agua y luz y reportes ciudadanos en Bogotá, por localidad y barrio. Prototipo de hackatón.">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -16,140 +18,179 @@
 <body>
   <a class="visually-hidden-focusable saltar" href="#lista">Saltar a la lista de novedades</a>
 
-  <p class="aviso" role="note">Prototipo de hackatón. No es un canal oficial de la Alcaldía de Bogotá ni de ninguna entidad pública. Verifica la información en la fuente oficial.</p>
+  <p class="aviso" role="note"><strong>Prototipo de hackatón.</strong> No es un canal oficial de la Alcaldía de Bogotá ni de ninguna entidad pública. Verifica la información en la fuente oficial.</p>
 
   <header class="portada">
-    <div class="container marca">
-      <img src="img/logo.svg" alt="" width="64" height="64">
-      <div>
-        <h1>Pilas, <span>Bogotá</span></h1>
-        <p>Mira qué pasa antes de salir: agua, luz, huecos y daños.</p>
+    <div class="container-xl marca">
+      <div class="marca-id">
+        <img src="img/logo.svg" alt="" width="40" height="40">
+        <div>
+          <h1>Pilas, <span>Bogotá</span></h1>
+          <p>Consulta cortes de agua, luz y novedades viales antes de salir.</p>
+        </div>
       </div>
-      <button type="button" class="btn btn-amarillo mis-alertas" id="abrir-cuenta">Mis alertas</button>
+      <div class="marca-acciones">
+        <button type="button" class="btn btn-amarillo mis-alertas" id="abrir-cuenta">Mis alertas</button>
+      </div>
     </div>
     <div class="cerros" aria-hidden="true"></div>
   </header>
 
-  <main class="container">
-    <form class="panel row g-3" id="filtros" role="search" aria-label="Filtros del mapa">
-      <div class="col-12 col-md-7">
-        <h2 class="paso">1. ¿Dónde quieres averiguar?</h2>
-        <label class="form-label" for="f-barrio">Barrio</label>
-        <div class="combo">
-          <input class="form-control form-control-lg" id="f-barrio" type="text" role="combobox" autocomplete="off"
-            aria-autocomplete="list" aria-expanded="false" aria-controls="sugerencias" placeholder="Empieza a escribir: Chicó, Timiza...">
-          <ul class="sugerencias" id="sugerencias" role="listbox" aria-label="Barrios sugeridos" hidden></ul>
-        </div>
-      </div>
-      <div class="col-12 col-md-5 align-self-end">
-        <label class="form-label" for="f-localidad">o elige la localidad</label>
-        <select class="form-select form-select-lg" id="f-localidad">
-          <option value="">Toda Bogotá</option>
-        </select>
-      </div>
-      <div class="col-12">
-        <button type="button" class="btn btn-outline-dark" id="cerca">Cerca de mí</button>
-        <span class="fuente ms-1" id="cerca-estado" role="status"></span>
-      </div>
-      <fieldset class="col-12">
-        <legend class="paso">2. ¿Qué quieres ver?</legend>
-        <div class="opciones">
-          <input class="btn-check" type="radio" name="categoria" id="f-todo" value="" checked>
-          <label class="opcion" for="f-todo">Todo <span class="cuenta" id="n-todo">0</span></label>
-          <input class="btn-check" type="radio" name="categoria" id="f-agua" value="agua">
-          <label class="opcion" for="f-agua"><span class="punto punto-agua" aria-hidden="true"></span>Agua <span class="cuenta" id="n-agua">0</span></label>
-          <input class="btn-check" type="radio" name="categoria" id="f-luz" value="luz">
-          <label class="opcion" for="f-luz"><span class="punto punto-luz" aria-hidden="true"></span>Luz <span class="cuenta" id="n-luz">0</span></label>
-          <input class="btn-check" type="radio" name="categoria" id="f-danos" value="danos">
-          <label class="opcion" for="f-danos"><span class="punto punto-danos" aria-hidden="true"></span>Daños <span class="cuenta" id="n-danos">0</span></label>
-        </div>
-      </fieldset>
-    </form>
+  <main class="container-xl app-shell">
+    <div class="app-grid">
+      <!-- Columna de control y novedades -->
+      <section class="col-contenido" aria-label="Consulta y novedades">
+        <form class="panel" id="filtros" role="search" aria-label="Filtros del mapa">
+          <div class="buscador">
+            <div class="campo campo-barrio">
+              <label class="form-label" for="f-barrio">Barrio o sector</label>
+              <div class="combo">
+                <input class="form-control" id="f-barrio" type="text" role="combobox" autocomplete="off"
+                  aria-autocomplete="list" aria-expanded="false" aria-controls="sugerencias" placeholder="Ej. Chicó, Timiza, Cedritos...">
+                <ul class="sugerencias" id="sugerencias" role="listbox" aria-label="Barrios sugeridos" hidden></ul>
+              </div>
+            </div>
+            <div class="campo campo-localidad">
+              <label class="form-label" for="f-localidad">Localidad</label>
+              <select class="form-select" id="f-localidad">
+                <option value="">Toda Bogotá</option>
+              </select>
+            </div>
+            <div class="campo campo-cerca">
+              <button type="button" class="btn btn-cerca" id="cerca">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg>
+                Cerca de mí
+              </button>
+            </div>
+          </div>
+          <span class="fuente cerca-estado" id="cerca-estado" role="status"></span>
 
-    <div class="viendo">
-      <p class="mb-0" id="viendo" role="status"></p>
-      <a class="btn btn-outline-dark btn-sm ms-auto" id="compartir" target="_blank" rel="noopener">Compartir por WhatsApp</a>
-      <button type="button" class="btn btn-outline-dark btn-sm" id="quitar" hidden>Quitar filtros</button>
-    </div>
-    <p class="estado" id="estado" role="status">Consultando los cortes...</p>
-    <button type="button" class="btn btn-dark btn-sm mb-2" id="reintentar" hidden>Reintentar ahora</button>
+          <fieldset class="categorias">
+            <legend class="etiqueta-filtro">Filtrar por servicio o novedad</legend>
+            <div class="opciones">
+              <input class="btn-check" type="radio" name="categoria" id="f-todo" value="" checked>
+              <label class="opcion" for="f-todo">Todo <span class="cuenta" id="n-todo">0</span></label>
+              <input class="btn-check" type="radio" name="categoria" id="f-agua" value="agua">
+              <label class="opcion" for="f-agua"><span class="punto punto-agua" aria-hidden="true"></span>Agua <span class="cuenta" id="n-agua">0</span></label>
+              <input class="btn-check" type="radio" name="categoria" id="f-luz" value="luz">
+              <label class="opcion" for="f-luz"><span class="punto punto-luz" aria-hidden="true"></span>Luz <span class="cuenta" id="n-luz">0</span></label>
+              <input class="btn-check" type="radio" name="categoria" id="f-danos" value="danos">
+              <label class="opcion" for="f-danos"><span class="punto punto-danos" aria-hidden="true"></span>Daños <span class="cuenta" id="n-danos">0</span></label>
+            </div>
+          </fieldset>
+        </form>
 
-    <div class="elegir" id="elegir" hidden>
-      <p class="mb-2"><strong>Toca el mapa donde está el problema.</strong> Con teclado: mueve el mapa con las flechas y usa el centro.</p>
-      <div class="d-flex flex-wrap gap-2">
-        <button type="button" class="btn btn-dark" id="usar-ubicacion">Usar mi ubicación</button>
-        <button type="button" class="btn btn-outline-dark" id="usar-centro">Usar el centro del mapa</button>
-        <button type="button" class="btn btn-link" id="cancelar-elegir">Cancelar</button>
-      </div>
-    </div>
-
-    <div id="mapa" role="region" aria-label="Mapa de Bogotá por localidades. La misma información está en la lista de abajo."></div>
-    <p class="leyenda">El número sobre cada localidad suma cortes y reportes activos. Toca una localidad para acercarte y ver los puntos reportados.</p>
-
-    <div id="resumen" class="resumen" role="status" hidden>
-      <p class="mb-1" id="resumen-texto"></p>
-      <p class="fuente mb-0">Generado por IA a partir de los datos de abajo. Puede tener errores.</p>
-    </div>
-
-    <div id="lista" tabindex="-1">
-      <h2 class="seccion">Qué está pasando</h2>
-      <p class="fuente">Toca una categoría y luego un evento para ver el detalle o actualizarlo.</p>
-      <details class="grupo agua" id="grupo-agua">
-        <summary>
-          <span class="icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg></span>
-          <span class="nombre-grupo">Agua<small id="detalle-agua"></small></span>
-          <span class="total" id="total-agua">0</span>
-        </summary>
-        <div class="cuerpo">
-          <h3 class="subtitulo">Cortes informados</h3>
-          <ul class="list-unstyled" id="cortes-agua"></ul>
-          <h3 class="subtitulo">Reportes de la gente, primero los más confirmados</h3>
-          <ul class="list-unstyled" id="reportes-agua"></ul>
+        <div class="viendo-card">
+          <div class="viendo">
+            <p class="viendo-texto" id="viendo" role="status"></p>
+            <div class="viendo-acciones">
+              <a class="btn btn-outline-dark btn-sm" id="compartir" target="_blank" rel="noopener">Compartir por WhatsApp</a>
+              <button type="button" class="btn btn-outline-dark btn-sm" id="quitar" hidden>Limpiar filtros</button>
+            </div>
+          </div>
+          <div class="estado-fila">
+            <p class="estado" id="estado" role="status">Consultando los cortes...</p>
+            <button type="button" class="btn btn-outline-dark btn-sm" id="reintentar" hidden>Reintentar</button>
+          </div>
         </div>
-      </details>
-      <details class="grupo luz" id="grupo-luz">
-        <summary>
-          <span class="icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 5 13h5l-1 9 9-12h-5z"/></svg></span>
-          <span class="nombre-grupo">Luz<small id="detalle-luz"></small></span>
-          <span class="total" id="total-luz">0</span>
-        </summary>
-        <div class="cuerpo">
-          <h3 class="subtitulo">Cortes informados</h3>
-          <ul class="list-unstyled" id="cortes-luz"></ul>
-          <h3 class="subtitulo">Reportes de la gente, primero los más confirmados</h3>
-          <ul class="list-unstyled" id="reportes-luz"></ul>
+
+        <div id="resumen" class="resumen" role="status" hidden>
+          <div class="resumen-badge">Resumen automático de la zona</div>
+          <p class="mb-1" id="resumen-texto"></p>
+          <p class="fuente mb-0">Generado por IA con los datos visibles abajo. Puede contener imprecisiones.</p>
         </div>
-      </details>
-      <details class="grupo danos" id="grupo-danos">
-        <summary>
-          <span class="icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zm-1 6h2v5h-2zm0 7h2v2h-2z" fill-rule="evenodd"/></svg></span>
-          <span class="nombre-grupo">Daños en la calle<small id="detalle-danos"></small></span>
-          <span class="total" id="total-danos">0</span>
-        </summary>
-        <div class="cuerpo">
-          <h3 class="subtitulo">Reportes de la gente, primero los más confirmados</h3>
-          <ul class="list-unstyled" id="reportes-danos"></ul>
+
+        <div id="lista" tabindex="-1">
+          <div class="seccion-header">
+            <h2 class="seccion">Novedades activas y programadas</h2>
+            <p class="fuente mb-0">Despliega una categoría para ver horarios, barrios y reportes ciudadanos.</p>
+          </div>
+
+          <details class="grupo agua" id="grupo-agua" open>
+            <summary>
+              <span class="icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg></span>
+              <span class="nombre-grupo">Agua<small id="detalle-agua"></small></span>
+              <span class="total" id="total-agua">0</span>
+            </summary>
+            <div class="cuerpo">
+              <h3 class="subtitulo">Cortes informados</h3>
+              <ul class="list-unstyled" id="cortes-agua"></ul>
+              <h3 class="subtitulo">Reportes ciudadanos (más confirmados primero)</h3>
+              <ul class="list-unstyled" id="reportes-agua"></ul>
+            </div>
+          </details>
+
+          <details class="grupo luz" id="grupo-luz" open>
+            <summary>
+              <span class="icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 5 13h5l-1 9 9-12h-5z"/></svg></span>
+              <span class="nombre-grupo">Luz<small id="detalle-luz"></small></span>
+              <span class="total" id="total-luz">0</span>
+            </summary>
+            <div class="cuerpo">
+              <h3 class="subtitulo">Cortes informados</h3>
+              <ul class="list-unstyled" id="cortes-luz"></ul>
+              <h3 class="subtitulo">Reportes ciudadanos (más confirmados primero)</h3>
+              <ul class="list-unstyled" id="reportes-luz"></ul>
+            </div>
+          </details>
+
+          <details class="grupo danos" id="grupo-danos" open>
+            <summary>
+              <span class="icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zm-1 6h2v5h-2zm0 7h2v2h-2z" fill-rule="evenodd"/></svg></span>
+              <span class="nombre-grupo">Daños en la vía<small id="detalle-danos"></small></span>
+              <span class="total" id="total-danos">0</span>
+            </summary>
+            <div class="cuerpo">
+              <h3 class="subtitulo">Reportes ciudadanos (más confirmados primero)</h3>
+              <ul class="list-unstyled" id="reportes-danos"></ul>
+            </div>
+          </details>
         </div>
-      </details>
+      </section>
+
+      <!-- Columna sticky del mapa -->
+      <aside class="col-mapa" aria-label="Mapa interactivo de Bogotá">
+        <div class="mapa-card">
+          <div class="elegir" id="elegir" hidden>
+            <p class="mb-2"><strong>Marca en el mapa dónde ocurre el problema.</strong></p>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-dark btn-sm" id="usar-ubicacion">Usar mi GPS</button>
+              <button type="button" class="btn btn-outline-dark btn-sm" id="usar-centro">Usar centro del mapa</button>
+              <button type="button" class="btn btn-link btn-sm" id="cancelar-elegir">Cancelar</button>
+            </div>
+          </div>
+
+          <div id="mapa" role="region" aria-label="Mapa de Bogotá por localidades. La misma información está en la lista."></div>
+          <p class="leyenda">Cada indicador muestra la suma de cortes y reportes activos. Selecciona una localidad para acercarte.</p>
+        </div>
+      </aside>
     </div>
   </main>
 
-  <button type="button" class="btn btn-danger btn-lg reportar" id="reportar">Reportar algo</button>
+  <button type="button" class="btn btn-danger btn-lg reportar" id="reportar">+ Reportar novedad</button>
 
   <dialog id="dialogo" aria-labelledby="titulo-dialogo">
     <form id="form-reporte" novalidate>
-      <h2 id="titulo-dialogo">Reportar algo</h2>
-      <p id="lugar" class="fuente"></p>
+      <h2 id="titulo-dialogo">Nuevo reporte ciudadano</h2>
+      <p id="lugar" class="fuente badge-ubicacion"></p>
 
-      <label class="form-label" for="r-descripcion">¿Qué está pasando?</label>
-      <textarea class="form-control" id="r-descripcion" rows="3" maxlength="300" required></textarea>
-      <p class="fuente">No escribas nombres, teléfonos ni documentos. El texto puede enviarse a un proveedor externo de IA (OpenAI) para sugerir la categoría.</p>
-      <p class="fuente" id="sugerencia" role="status"></p>
+      <div class="grupo-campo">
+        <label class="form-label" for="r-descripcion">¿Qué está pasando?</label>
+        <textarea class="form-control" id="r-descripcion" rows="3" maxlength="300" required placeholder="Ej. Hundimiento en el carril derecho frente al parque"></textarea>
+        <p class="fuente mt-1 mb-0">Evita datos personales (nombres, teléfonos o placas). Puede procesarse con IA para sugerir categoría.</p>
+        <p class="fuente aviso-campo" id="sugerencia" role="status"></p>
+      </div>
 
-      <label class="form-label" for="r-categoria">Categoría</label>
-      <select class="form-select" id="r-categoria" required></select>
-      <label class="form-label mt-2" for="r-sub">Tipo de problema</label>
-      <select class="form-select" id="r-sub" required></select>
+      <div class="fila-campos">
+        <div class="grupo-campo">
+          <label class="form-label" for="r-categoria">Categoría</label>
+          <select class="form-select" id="r-categoria" required></select>
+        </div>
+        <div class="grupo-campo">
+          <label class="form-label" for="r-sub">Tipo de problema</label>
+          <select class="form-select" id="r-sub" required></select>
+        </div>
+      </div>
       <div id="bloque-nueva" hidden>
         <label class="form-label mt-2" for="r-nueva">Nombre corto del nuevo tipo</label>
         <input class="form-control" id="r-nueva" maxlength="30">
@@ -159,91 +200,101 @@
       <label class="form-check mt-1" id="bloque-anonimo" hidden><input class="form-check-input" type="checkbox" id="r-anonimo"> <span class="form-check-label">Publicar como anónimo</span></label>
 
       <label class="form-label mt-3" for="r-barrio">Barrio (opcional)</label>
-      <input class="form-control" id="r-barrio" maxlength="60" placeholder="Si lo dejas vacío, se detecta por el punto">
+      <input class="form-control" id="r-barrio" maxlength="60" placeholder="Se detecta automáticamente si lo dejas vacío">
 
-      <label class="form-label mt-3" for="r-foto">Foto <span id="foto-regla"></span></label>
+      <label class="form-label mt-3" for="r-foto">Evidencia fotográfica <span id="foto-regla"></span></label>
       <input class="form-control" id="r-foto" type="file" accept="image/*" capture="environment">
-      <p class="fuente">No incluyas caras, placas ni datos personales. Se borran los datos ocultos de la foto.</p>
+      <p class="fuente mt-1">Se eliminan metadatos EXIF automáticamente. No captures rostros ni placas.</p>
       <img id="vista-foto" alt="Vista previa de la foto" hidden>
 
       <div id="parecidos" hidden></div>
       <p id="error-reporte" class="error" role="alert"></p>
-      <div class="d-flex gap-2 mt-3">
-        <button type="submit" class="btn btn-dark btn-lg" id="publicar">Publicar</button>
-        <button type="button" class="btn btn-outline-dark btn-lg" id="cerrar">Cancelar</button>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <button type="submit" class="btn btn-dark" id="publicar">Publicar reporte</button>
+        <button type="button" class="btn btn-outline-dark" id="cerrar">Cancelar</button>
       </div>
     </form>
     <div id="publicado" hidden>
       <h2>Reporte publicado</h2>
-      <p>Ya aparece en el mapa como reporte de usuario, sin verificar.</p>
-      <p><strong>Esta aplicación no lo envía a ninguna entidad.</strong> Para que lo atiendan, radícalo en el canal oficial:</p>
+      <p>Ya está visible en el mapa como reporte ciudadano sin verificar.</p>
+      <p><strong>Esta plataforma no radica solicitudes ante entidades públicas.</strong> Para atención oficial, repórtalo aquí:</p>
       <p id="canal"></p>
-      <button type="button" class="btn btn-dark btn-lg" id="listo">Listo</button>
+      <button type="button" class="btn btn-dark" id="listo">Listo</button>
     </div>
   </dialog>
 
   <dialog id="dialogo-modo" aria-labelledby="titulo-modo">
-    <h2 id="titulo-modo">¿Cómo quieres reportar?</h2>
-    <button type="button" class="modo" id="modo-formulario"><strong>Llenar el formulario</strong><span>Eliges el punto y escribes los datos.</span></button>
-    <button type="button" class="modo" id="modo-asistente"><strong>Contarle al asistente</strong><span>Por chat o con tu voz. Él arma el reporte y tú lo revisas.</span></button>
+    <h2 id="titulo-modo">¿Cómo prefieres reportar?</h2>
+    <p class="fuente">En ambas opciones podrás revisar y confirmar los datos antes de publicar.</p>
+    <button type="button" class="modo" id="modo-asistente">
+      <strong>Asistente por chat o voz</strong>
+      <span>Describe lo que ocurre escribiendo o hablando; el asistente estructura el reporte por ti.</span>
+    </button>
+    <button type="button" class="modo" id="modo-formulario">
+      <strong>Formulario directo</strong>
+      <span>Marca el punto en el mapa y completa los campos manualmente.</span>
+    </button>
     <button type="button" class="btn btn-outline-dark mt-2" id="cerrar-modo">Cancelar</button>
   </dialog>
 
   <dialog id="dialogo-asistente" aria-labelledby="titulo-asistente">
-    <h2 id="titulo-asistente">Asistente para reportar</h2>
-    <p class="fuente">Lo que escribas o dictes puede enviarse a un proveedor externo de IA (OpenAI). La voz la convierte en texto tu navegador, que puede usar su propio servicio. No des datos personales.</p>
+    <h2 id="titulo-asistente">Asistente de reporte</h2>
+    <p class="fuente">El texto puede enviarse a OpenAI para estructurar el reporte. No incluyas datos personales.</p>
     <div class="chat" id="chat" role="log" aria-live="polite"></div>
     <form id="form-chat">
       <label class="form-label visually-hidden" for="c-texto">Tu mensaje</label>
-      <textarea class="form-control" id="c-texto" rows="2" maxlength="300" placeholder="Ejemplo: hay un hueco enorme frente al parque"></textarea>
+      <textarea class="form-control" id="c-texto" rows="2" maxlength="300" placeholder="Ej. Hay una fuga de agua grande en la esquina del parque..."></textarea>
       <div class="d-flex flex-wrap gap-2 mt-2">
         <button type="submit" class="btn btn-dark" id="c-enviar">Enviar</button>
         <button type="button" class="btn btn-amarillo" id="c-voz" aria-pressed="false" hidden>Hablar</button>
         <button type="button" class="btn btn-outline-dark" id="c-cerrar">Cerrar</button>
       </div>
-      <p class="fuente" id="c-estado" role="status"></p>
+      <p class="fuente mt-1 mb-0" id="c-estado" role="status"></p>
+      <p class="fuente mt-1 mb-0" id="c-voz-aviso" hidden>Tu navegador no soporta dictado por voz. Puedes escribir el mensaje normalmente.</p>
     </form>
   </dialog>
 
   <dialog id="dialogo-cuenta" aria-labelledby="titulo-cuenta">
-    <h2 id="titulo-cuenta">Mis alertas</h2>
+    <h2 id="titulo-cuenta">Alertas por zona</h2>
+    <p class="fuente">Recibe avisos por correo cuando haya cortes o novedades en tus barrios. Acceso sin contraseña mediante código.</p>
     <form id="form-codigo" novalidate>
-      <p>Te enviamos un código a tu correo. Sin contraseñas.</p>
-      <label class="form-label" for="a-correo">Correo</label>
-      <input class="form-control" id="a-correo" type="email" autocomplete="email" required>
-      <label class="form-check mt-2"><input class="form-check-input" type="checkbox" id="a-acepto"> <span class="form-check-label">Acepto que guarden mi correo y nombre para las alertas. Puedo borrarlos cuando quiera.</span></label>
-      <button type="submit" class="btn btn-dark mt-3">Enviarme el código</button>
+      <label class="form-label" for="a-correo">Correo electrónico</label>
+      <input class="form-control" id="a-correo" type="email" autocomplete="email" placeholder="tu@correo.com" required>
+      <label class="form-check mt-2"><input class="form-check-input" type="checkbox" id="a-acepto"> <span class="form-check-label">Autorizo el uso de mi correo y alias para enviarme alertas. Puedo eliminar mi cuenta en cualquier momento.</span></label>
+      <button type="submit" class="btn btn-dark mt-3">Enviar código de acceso</button>
     </form>
     <form id="form-entrar" novalidate hidden>
-      <label class="form-label" for="a-codigo">Código de 6 números</label>
+      <label class="form-label" for="a-codigo">Código de 6 dígitos</label>
       <input class="form-control" id="a-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
-      <label class="form-label mt-2" for="a-nombre">Nombre que verán en tus reportes (si es la primera vez)</label>
-      <input class="form-control" id="a-nombre" maxlength="30" placeholder="Un apodo, no tu nombre completo">
-      <button type="submit" class="btn btn-dark mt-3">Entrar</button>
+      <label class="form-label mt-2" for="a-nombre">Alias público (solo si es tu primera vez)</label>
+      <input class="form-control" id="a-nombre" maxlength="30" placeholder="Ej. VecinoChapinero">
+      <button type="submit" class="btn btn-dark mt-3">Confirmar e ingresar</button>
     </form>
     <div id="panel-cuenta" hidden>
-      <label class="form-label" for="p-nombre">Tu nombre visible</label>
+      <label class="form-label" for="p-nombre">Tu alias visible</label>
       <input class="form-control" id="p-nombre" maxlength="30">
-      <h3 class="subtitulo mt-3">Tus alertas</h3>
+      <h3 class="subtitulo mt-3">Zonas suscritas</h3>
       <ul class="list-unstyled" id="mis-alertas"></ul>
-      <div class="row g-2">
-        <div class="col-sm-4"><label class="form-label" for="p-localidad">Localidad</label><select class="form-select" id="p-localidad"></select></div>
-        <div class="col-sm-4"><label class="form-label" for="p-barrio">Barrio (opcional)</label><input class="form-control" id="p-barrio" maxlength="60" list="lista-barrios"><datalist id="lista-barrios"></datalist></div>
-        <div class="col-sm-4"><label class="form-label" for="p-categoria">Categoría</label><select class="form-select" id="p-categoria"><option value="">Todas</option><option value="agua">Agua</option><option value="luz">Luz</option><option value="danos">Daños</option></select></div>
+      <div class="alerta-nueva">
+        <div class="row g-2">
+          <div class="col-sm-4"><label class="form-label" for="p-localidad">Localidad</label><select class="form-select" id="p-localidad"></select></div>
+          <div class="col-sm-4"><label class="form-label" for="p-barrio">Barrio (opcional)</label><input class="form-control" id="p-barrio" maxlength="60" list="lista-barrios"><datalist id="lista-barrios"></datalist></div>
+          <div class="col-sm-4"><label class="form-label" for="p-categoria">Categoría</label><select class="form-select" id="p-categoria"><option value="">Todas</option><option value="agua">Agua</option><option value="luz">Luz</option><option value="danos">Daños</option></select></div>
+        </div>
+        <button type="button" class="btn btn-amarillo mt-2" id="p-agregar">Agregar zona</button>
       </div>
-      <button type="button" class="btn btn-amarillo mt-2" id="p-agregar">Agregar alerta</button>
       <div class="d-flex flex-wrap gap-2 mt-3">
         <button type="button" class="btn btn-outline-dark btn-sm" id="p-salir">Cerrar sesión</button>
-        <button type="button" class="btn btn-link btn-sm" id="p-borrar">Borrar mi cuenta</button>
+        <button type="button" class="btn btn-link btn-sm text-danger" id="p-borrar">Eliminar mi cuenta</button>
       </div>
     </div>
-    <p class="fuente" id="a-estado" role="status"></p>
-    <button type="button" class="btn btn-outline-dark mt-2" id="cerrar-cuenta">Cerrar</button>
+    <p class="fuente mt-2 mb-0" id="a-estado" role="status"></p>
+    <button type="button" class="btn btn-outline-dark mt-3" id="cerrar-cuenta">Cerrar</button>
   </dialog>
 
   <dialog id="dialogo-novedad" aria-labelledby="titulo-novedad">
     <form id="form-novedad" novalidate>
-      <h2 id="titulo-novedad">Actualizar la novedad</h2>
+      <h2 id="titulo-novedad">Actualizar estado del reporte</h2>
       <p class="fuente" id="novedad-de"></p>
       <div id="bloque-autor" hidden>
         <label class="form-label" for="n-tipo">Tipo de problema</label>
@@ -251,27 +302,27 @@
         <label class="form-label mt-3" for="n-descripcion">Descripción</label>
         <textarea class="form-control" id="n-descripcion" rows="2" maxlength="300"></textarea>
       </div>
-      <label class="form-label mt-3" for="n-nota">¿Qué cambió?</label>
-      <textarea class="form-control" id="n-nota" rows="3" maxlength="300" placeholder="Ejemplo: ya pusieron una valla, pero el hueco sigue"></textarea>
-      <p class="fuente">No escribas nombres, teléfonos ni documentos. El texto puede enviarse a un proveedor externo de IA (OpenAI) para resumir la zona.</p>
+      <label class="form-label mt-3" for="n-nota">¿Qué novedad hay?</label>
+      <textarea class="form-control" id="n-nota" rows="3" maxlength="300" placeholder="Ej. Ya señalizaron el hueco, pero sigue sin repararse"></textarea>
+      <p class="fuente mt-1">No incluyas datos personales. El texto puede usarse para generar el resumen de zona con IA.</p>
       <p id="error-novedad" class="error" role="alert"></p>
-      <div class="d-flex gap-2 mt-3">
-        <button type="submit" class="btn btn-dark btn-lg" id="guardar-novedad">Guardar</button>
-        <button type="button" class="btn btn-outline-dark btn-lg" id="cerrar-novedad">Cancelar</button>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <button type="submit" class="btn btn-dark" id="guardar-novedad">Guardar actualización</button>
+        <button type="button" class="btn btn-outline-dark" id="cerrar-novedad">Cancelar</button>
       </div>
     </form>
   </dialog>
 
-  <footer class="container py-4">
-    <h2 class="h5">Fuentes y límites</h2>
-    <ul>
-      <li>Cortes: Alcaldía de Bogotá (Enel / Acueducto), vía <a href="https://elsu.app/co/bogota" rel="noopener" target="_blank">Elsu (elsu.app)</a>, consultado por su servidor MCP (con su API como respaldo). Fuente no oficial y parcial: que no aparezca un corte no significa que no exista.</li>
-      <li>Límites de localidades: <a href="https://datosabiertos.bogota.gov.co/dataset/localidad-bogota-d-c" rel="noopener" target="_blank">Datos Abiertos Bogotá</a>, licencia CC BY 4.0, simplificados.</li>
-      <li>Barrios: sectores catastrales de <a href="https://datosabiertos.bogota.gov.co/dataset/sector-catastral" rel="noopener" target="_blank">Datos Abiertos Bogotá</a>, licencia CC BY 4.0.</li>
-      <li>Reportes: los escriben las personas y no están verificados. Los marcados como "Dato de prueba" son ejemplos inventados.</li>
-      <li>Cuentas: solo si creas alertas guardamos tu correo y el nombre que elijas. El correo nunca se muestra a otras personas y puedes borrar la cuenta.</li>
-      <li>Mapa base: &copy; colaboradores de OpenStreetMap.</li>
-    </ul>
+  <footer class="pie">
+    <div class="container-xl py-4">
+      <h2 class="h6 text-uppercase fw-bold mb-2">Fuentes de datos y alcance</h2>
+      <ul>
+        <li>Cortes programados: Alcaldía de Bogotá (Enel / Acueducto), vía <a href="https://elsu.app/co/bogota" rel="noopener" target="_blank">Elsu (elsu.app)</a>. Fuente no oficial y referencial.</li>
+        <li>Cartografía y sectores catastrales: <a href="https://datosabiertos.bogota.gov.co" rel="noopener" target="_blank">Datos Abiertos Bogotá</a> (CC BY 4.0) y &copy; colaboradores de OpenStreetMap.</li>
+        <li>Reportes ciudadanos: generados por usuarios y sin verificación oficial. Los marcados como "Dato de prueba" son ejemplos de demostración.</li>
+        <li>Privacidad: los correos de alertas nunca son públicos y puedes eliminar tu cuenta en cualquier momento.</li>
+      </ul>
+    </div>
   </footer>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
