@@ -1,5 +1,7 @@
 # Pilas, Bogotá
 
+**[Abrir Pilas, Bogotá en Vercel](https://pilas-bogota.vercel.app/)**
+
 **Consulta qué está pasando en tu barrio antes de salir.** Pilas reúne cortes de agua y luz, cierres viales y reportes ciudadanos en un mapa de Bogotá. Puedes explorar las 20 localidades o preguntarle a **SERAPH** por voz o texto. El asistente ajusta el mapa y conserva la zona cuando cambias de tema.
 
 ![Vista de Pilas con el listado de novedades, los filtros de agua, luz y vías, y el mapa de localidades de Bogotá](docs/mapa-bogota.png)
