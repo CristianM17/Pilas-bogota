@@ -1,0 +1,51 @@
+# PILAS Bogotá — Arquitectura 24/7 de Producción (Sección 44)
+# Desacopla el servidor web/SERAPH del recolector autónomo PAUDC y prepara PostgreSQL + PostGIS.
+# Las credenciales se inyectan exclusivamente desde `.env` (jamás hardcodeadas).
+services:
+  pilas-web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.paudc
+    command: ["node", "server.js"]
+    ports:
+      - "3271:3271"
+    env_file:
+      - ../.env
+    environment:
+      - HOST=0.0.0.0
+      - PORT=3271
+      - PAUDC_EMBEDDED_SCHEDULER=0
+      - PAUDC_DB_PATH=/app/data/pilas_urban.db
+    volumes:
+      - pilas_data:/app/data
+    restart: unless-stopped
+
+  pilas-paudc:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.paudc
+    command: ["node", "paudc/collector.js"]
+    env_file:
+      - ../.env
+    environment:
+      - PAUDC_DB_PATH=/app/data/pilas_urban.db
+    volumes:
+      - pilas_data:/app/data
+    restart: unless-stopped
+
+  # Base de datos definitiva opcional (PostgreSQL + PostGIS — esquema en sql/postgis_urban_incidents.sql)
+  postgis:
+    image: postgis/postgis:16-3.4-alpine
+    profiles: ["postgis"]
+    environment:
+      POSTGRES_DB: pilas_bogota
+      POSTGRES_USER: pilas
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cambiar_en_produccion}
+    volumes:
+      - postgis_data:/var/lib/postgresql/data
+      - ../sql/postgis_urban_incidents.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    restart: unless-stopped
+
+volumes:
+  pilas_data:
+  postgis_data:

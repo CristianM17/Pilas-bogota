@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+.vercel
+node_modules
+data/*.db*
+data/*.log
+data/voz-es.tar.gz
+data/cortes-ultimo.json
+docs

@@ -1,0 +1,33 @@
+# PILAS Bogotá — Plantilla Google Cloud Run Job + Cloud Scheduler (Sección 44)
+# Referencia declarativa lista para producción 24/7 sin ejecutar despliegues ni habilitar facturación.
+# Para ejecutar un ciclo periódico serverless: `node paudc/collector.js --once` cada 10–15 min vía Cloud Scheduler
+# apuntando a PostgreSQL/PostGIS (Cloud SQL o Supabase) mediante Secret Manager.
+apiVersion: run.googleapis.com/v1
+kind: Job
+metadata:
+  name: pilas-bogota-paudc-job
+spec:
+  template:
+    spec:
+      taskCount: 1
+      template:
+        spec:
+          maxRetries: 2
+          timeoutSeconds: 300
+          containers:
+            - image: REGION-docker.pkg.dev/PROJECT_ID/pilas-bogota/paudc:latest
+              command: ["node", "paudc/collector.js", "--once"]
+              resources:
+                limits:
+                  cpu: "1"
+                  memory: 512Mi
+              env:
+                - name: NODE_ENV
+                  value: production
+                - name: PAUDC_GEMINI_EXTRACTION
+                  value: "1"
+                - name: GEMINI_API_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      key: latest
+                      name: pilas-gemini-api-key

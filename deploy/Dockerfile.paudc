@@ -1,0 +1,21 @@
+# PILAS Bogotá — Imagen ligera para el recolector autónomo PAUDC (Sección 44)
+# No activa facturación ni realiza despliegues automáticos; lista para VPS / Docker / Cloud Run Jobs.
+FROM node:24-alpine
+
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+
+COPY server.js ./
+COPY public ./public
+COPY services ./services
+COPY paudc ./paudc
+COPY suve ./suve
+COPY data ./data
+COPY sql ./sql
+
+ENV NODE_ENV=production
+ENV PAUDC_DB_PATH=/app/data/pilas_urban.db
+
+# Para VPS/Docker 24/7 (demonio persistente):
+CMD ["node", "paudc/collector.js"]

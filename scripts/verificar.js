@@ -36,12 +36,12 @@ async function principal() {
   const inicio = await fetch(`${base}/`);
   const html = await inicio.text();
   revisar(inicio.ok && html.includes('Pilas'), 'La página de inicio abre');
-  revisar(html.includes('Prototipo de hackatón. No es un canal oficial de la Alcaldía de Bogotá ni de ninguna entidad pública. Verifica la información en la fuente oficial.'),
+  revisar(html.replace(/<\/?strong>/g, '').includes('Prototipo de hackatón. No es un canal oficial de la Alcaldía de Bogotá ni de ninguna entidad pública. Verifica la información en la fuente oficial.'),
     'Muestra el aviso obligatorio con el texto exacto');
 
   const salud = (await pedir('api/salud')).json;
   avisar(salud.almacen === 'mysql', 'Base de datos persistente (MySQL)', 'Sin base de datos: los reportes se pierden al reiniciar');
-  avisar(salud.ia, 'IA activa (hay clave configurada)', 'IA sin configurar: falta OPENAI_API_KEY');
+  avisar(salud.ia, 'IA activa (hay clave configurada)', 'IA sin configurar: falta GEMINI_API_KEY u OPENAI_API_KEY');
 
   revisar((await pedir('api/localidades')).json.localidades.length === 20, 'Están las 20 localidades');
   revisar((await pedir('api/localidades.geojson')).estado === 200, 'El mapa de localidades carga');

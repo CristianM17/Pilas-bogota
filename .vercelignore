@@ -1,0 +1,13 @@
+.env
+.env.*
+.git
+.vercel
+node_modules
+test
+deploy
+data/voz-es.tar.gz
+data/paudc.log
+data/pilas_urban.db-wal
+data/pilas_urban.db-shm
+PRUEBAS.md
+README.md
