@@ -2,173 +2,269 @@
 <html lang="es-CO">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pilas, Bogotá — Estado urbano en tiempo real</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pilas, Bogotá — Inteligencia urbana y estado en tiempo real</title>
   <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/logo.svg">
+  <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pilas Bogotá">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
-  <meta name="description" content="Cortes de agua y luz y reportes ciudadanos en Bogotá, por localidad y barrio. Prototipo de hackatón.">
+  <meta name="description" content="Cortes de agua y luz, alertas oficiales, medios locales y reportes ciudadanos en Bogotá, con asistente cognitivo SERAPH.">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/temas.css">
 </head>
-<body>
+<body class="map-first-app">
   <a class="visually-hidden-focusable saltar" href="#lista">Saltar a la lista de novedades</a>
 
   <p class="aviso" role="note"><strong>Prototipo de hackatón.</strong> No es un canal oficial de la Alcaldía de Bogotá ni de ninguna entidad pública. Verifica la información en la fuente oficial.</p>
 
-  <header class="portada">
-    <div class="container-xl marca">
+  <div id="banner-demo" class="banner-demo" role="status" hidden>
+    <strong>Modo demostración activo:</strong> se muestran datos de prueba claramente marcados. Nunca generan alertas ciudadanas reales.
+    <button type="button" class="btn btn-sm btn-outline-dark ms-2" id="salir-demo">Volver a datos reales</button>
+  </div>
+
+  <div id="banner-offline" class="banner-offline" role="status" hidden>
+    <strong id="banner-offline-titulo">Sin conexión:</strong>
+    <span id="banner-offline-texto">mostrando la última información guardada en caché. Estos datos no corresponden a tiempo real.</span>
+  </div>
+
+  <!-- Barra superior compacta estilo centro de control Map-First (Sección 85) -->
+  <header class="portada topbar-map-first">
+    <div class="topbar-inner">
       <div class="marca-id">
-        <img src="img/logo.svg" alt="" width="40" height="40">
-        <div>
+        <button type="button" class="btn-icon-topbar" id="toggle-panel-izq" aria-expanded="true" aria-controls="panel-novedades" title="Mostrar u ocultar panel de novedades">☰</button>
+        <img src="img/logo.svg" alt="" width="32" height="32">
+        <div class="marca-texto">
           <h1>Pilas, <span>Bogotá</span></h1>
-          <p>Consulta cortes de agua, luz y daños antes de salir.</p>
+          <p class="d-none d-lg-block">Mapa urbano inteligente con SERAPH</p>
         </div>
       </div>
+
+      <div class="topbar-meta">
+        <span id="sse-estado" class="badge-live-sync" title="Sincronización automática con PAUDC">En vivo</span>
+        <span class="topbar-viendo d-none d-md-inline" id="viendo" role="status"></span>
+        <button type="button" class="btn btn-topbar btn-sm" id="quitar" hidden>Limpiar</button>
+      </div>
+
       <div class="marca-acciones">
-        <button type="button" class="btn btn-amarillo mis-alertas" id="abrir-cuenta">Mis alertas</button>
+        <button type="button" class="btn btn-topbar btn-sm" id="abrir-transparencia" title="Cómo obtiene, verifica y actualiza los datos Pilas Bogotá">Cómo funciona</button>
+        <button type="button" class="btn btn-topbar btn-sm d-none d-sm-inline-flex" id="toggle-demo" aria-pressed="false" title="Alternar datos de demostración">Modo demo</button>
+        <button type="button" class="btn btn-amarillo btn-sm mis-alertas" id="abrir-cuenta">Mis alertas</button>
       </div>
     </div>
-    <div class="cerros" aria-hidden="true"></div>
   </header>
 
-  <main class="container-xl app-shell">
-    <div class="app-grid">
-      <!-- Columna de control y novedades -->
-      <section class="col-contenido" aria-label="Consulta y novedades">
-        <form class="panel" id="filtros" role="search" aria-label="Filtros del mapa">
-          <div class="buscador">
-            <div class="campo campo-barrio">
-              <label class="form-label" for="f-barrio">Barrio o sector</label>
-              <div class="combo">
-                <input class="form-control" id="f-barrio" type="text" role="combobox" autocomplete="off"
-                  aria-autocomplete="list" aria-expanded="false" aria-controls="sugerencias" placeholder="Ej. Chicó, Timiza, Cedritos...">
-                <ul class="sugerencias" id="sugerencias" role="listbox" aria-label="Barrios sugeridos" hidden></ul>
-              </div>
-            </div>
-            <div class="campo campo-localidad">
-              <label class="form-label" for="f-localidad">Localidad</label>
-              <select class="form-select" id="f-localidad">
-                <option value="">Toda Bogotá</option>
-              </select>
-            </div>
-            <div class="campo campo-cerca">
-              <button type="button" class="btn btn-cerca" id="cerca">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg>
-                Cerca de mí
-              </button>
-            </div>
-          </div>
-          <span class="fuente cerca-estado" id="cerca-estado" role="status"></span>
+  <!-- Espacio de trabajo persistente 100 % centrado en el mapa (Secciones 85, 86, 98 y 99) -->
+  <main class="map-workspace" id="map-workspace">
+    <!-- Panel izquierdo compacto, plegable y redimensionable (Sección 86) -->
+    <aside class="panel-novedades" id="panel-novedades" aria-label="Novedades y filtros de Bogotá">
+      <div class="panel-nov-header">
+        <span class="panel-nov-title">NOVEDADES</span>
+        <div class="d-flex align-items-center gap-1">
+          <button type="button" class="btn-mini-dark" id="refrescar-fuentes" title="Actualizar fuentes urbanas">↻</button>
+          <a class="btn-mini-dark" id="compartir" target="_blank" rel="noopener" title="Compartir vista por WhatsApp">↗</a>
+          <button type="button" class="btn-mini-dark d-lg-none" id="cerrar-panel-izq" aria-label="Cerrar panel de novedades">✕</button>
+        </div>
+      </div>
 
-          <fieldset class="categorias">
-            <legend class="etiqueta-filtro">Filtrar por servicio o novedad</legend>
-            <div class="opciones">
-              <input class="btn-check" type="radio" name="categoria" id="f-todo" value="" checked>
-              <label class="opcion" for="f-todo">Todo <span class="cuenta" id="n-todo">0</span></label>
-              <input class="btn-check" type="radio" name="categoria" id="f-agua" value="agua">
-              <label class="opcion" for="f-agua"><span class="punto punto-agua" aria-hidden="true"></span>Agua <span class="cuenta" id="n-agua">0</span></label>
-              <input class="btn-check" type="radio" name="categoria" id="f-luz" value="luz">
-              <label class="opcion" for="f-luz"><span class="punto punto-luz" aria-hidden="true"></span>Luz <span class="cuenta" id="n-luz">0</span></label>
-              <input class="btn-check" type="radio" name="categoria" id="f-danos" value="danos">
-              <label class="opcion" for="f-danos"><span class="punto punto-danos" aria-hidden="true"></span>Daños <span class="cuenta" id="n-danos">0</span></label>
-            </div>
-          </fieldset>
-        </form>
-
-        <div class="viendo-card">
-          <div class="viendo">
-            <p class="viendo-texto" id="viendo" role="status"></p>
-            <div class="viendo-acciones">
-              <a class="btn btn-outline-dark btn-sm" id="compartir" target="_blank" rel="noopener">Compartir por WhatsApp</a>
-              <button type="button" class="btn btn-outline-dark btn-sm" id="quitar" hidden>Limpiar filtros</button>
-            </div>
+      <form class="panel-filtros-compacto" id="filtros" role="search" aria-label="Filtros del mapa">
+        <div class="filtro-fila-top">
+          <div class="combo flex-grow-1">
+            <label class="visually-hidden" for="f-barrio">Barrio o sector</label>
+            <input class="form-control form-control-sm input-dark" id="f-barrio" type="text" role="combobox" autocomplete="off"
+              aria-autocomplete="list" aria-expanded="false" aria-controls="sugerencias" placeholder="Buscar barrio o sector…">
+            <ul class="sugerencias" id="sugerencias" role="listbox" aria-label="Barrios sugeridos" hidden></ul>
           </div>
-          <div class="estado-fila">
-            <p class="estado" id="estado" role="status">Consultando los cortes...</p>
-            <button type="button" class="btn btn-outline-dark btn-sm" id="reintentar" hidden>Reintentar</button>
+          <button type="button" class="btn-mini-dark btn-gps-mini" id="cerca" title="Ubicar mi localidad">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg>
+          </button>
+        </div>
+        <div class="filtro-fila-loc">
+          <label class="visually-hidden" for="f-localidad">Localidad</label>
+          <select class="form-select form-select-sm select-dark" id="f-localidad">
+            <option value="">Toda Bogotá</option>
+          </select>
+        </div>
+        <span class="cerca-estado-mini" id="cerca-estado" role="status"></span>
+
+        <!-- Filtros rápidos de categoría (compatibles con contratos previos + 6 categorías compactas) -->
+        <fieldset class="categorias-compactas">
+          <legend class="visually-hidden">Filtrar por categoría</legend>
+          <div class="opciones-compactas">
+            <input class="btn-check" type="radio" name="categoria" id="f-todo" value="" checked>
+            <label class="cat-pill" for="f-todo">Todo <span class="cuenta" id="n-todo">0</span></label>
+            <input class="btn-check" type="radio" name="categoria" id="f-agua" value="agua">
+            <label class="cat-pill" for="f-agua"><span class="punto punto-agua" aria-hidden="true"></span>Agua <span class="cuenta" id="n-agua">0</span></label>
+            <input class="btn-check" type="radio" name="categoria" id="f-luz" value="luz">
+            <label class="cat-pill" for="f-luz"><span class="punto punto-luz" aria-hidden="true"></span>Luz <span class="cuenta" id="n-luz">0</span></label>
+            <input class="btn-check" type="radio" name="categoria" id="f-danos" value="danos">
+            <label class="cat-pill" for="f-danos"><span class="punto punto-danos" aria-hidden="true"></span>Vial/Daños <span class="cuenta" id="n-danos">0</span></label>
+          </div>
+        </fieldset>
+      </form>
+
+      <div class="estado-barra-mini">
+        <p class="estado-mini mb-0" id="estado" role="status">Consultando fuentes urbanas…</p>
+        <button type="button" class="btn-mini-dark" id="reintentar" hidden>Reintentar</button>
+      </div>
+
+      <div id="resumen" class="resumen-mini" role="status" hidden>
+        <p class="mb-0" id="resumen-texto"></p>
+      </div>
+
+      <!-- 6 Categorías compactas y plegables con scroll independiente (Sección 86) -->
+      <div id="lista" class="lista-compacta-scroll" tabindex="-1">
+        <div id="lista-categorias-6" class="categorias-acordeon"></div>
+      </div>
+
+      <!-- Pie técnico discreto dentro del panel (no roba altura al mapa) -->
+      <div class="panel-nov-footer">
+        <button type="button" class="btn-link-subtle" id="abrir-diagnostico">Panel técnico</button>
+        <span class="sep-dot">·</span>
+        <span class="texto-123">Emergencias: <strong>123</strong></span>
+      </div>
+    </aside>
+
+    <!-- Divisor redimensionable del panel izquierdo en escritorio (Sección 85) -->
+    <div class="panel-resizer" id="panel-resizer" role="separator" aria-orientation="vertical" aria-label="Redimensionar panel de novedades" title="Arrastra para redimensionar el panel"></div>
+
+    <!-- Columna principal Map-First: ocupa el máximo espacio horizontal y vertical (Sección 85) -->
+    <section class="col-mapa" id="col-mapa" aria-label="Mapa interactivo de Bogotá">
+      <div class="mapa-card mapa-viewport-full">
+        <!-- Banner de selección de punto para nuevo reporte -->
+        <div class="elegir" id="elegir" hidden>
+          <p class="mb-2"><strong>Marca en el mapa dónde ocurre el problema.</strong></p>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-dark btn-sm" id="usar-ubicacion">Usar mi GPS</button>
+            <button type="button" class="btn btn-outline-dark btn-sm" id="usar-centro">Usar centro del mapa</button>
+            <button type="button" class="btn btn-link btn-sm" id="cancelar-elegir">Cancelar</button>
           </div>
         </div>
 
-        <div id="resumen" class="resumen" role="status" hidden>
-          <div class="resumen-badge">Resumen automático de la zona</div>
-          <p class="mb-1" id="resumen-texto"></p>
-          <p class="fuente mb-0">Generado por IA con los datos visibles abajo. Puede contener imprecisiones.</p>
+        <!-- Zona reservada superior derecha: capas, intensidad de polígonos, pavimento IDU, expandir y pantalla completa (Secciones 85, 94 y 98) -->
+        <div class="mapa-toolbar-overlay" aria-label="Controles del mapa">
+          <button type="button" class="map-tool-btn d-lg-none" id="btn-novedades-movil" aria-controls="panel-novedades">Novedades</button>
+          <select id="f-capa" class="form-select form-select-sm map-tool-select" aria-label="Filtrar capa de incidentes">
+            <option value="">Capas: todas</option>
+            <option value="incident">Incidentes activos</option>
+            <option value="scheduled">Programados (cortes / PMT)</option>
+            <option value="persistent_damage">Obras y daños persistentes</option>
+          </select>
+          <button type="button" id="toggle-intensidad" class="map-tool-btn" aria-pressed="true" title="Mostrar u ocultar sombreado por localidad sin ocultar marcadores">Zonas</button>
+          <button type="button" id="toggle-infraestructura" class="map-tool-btn" aria-pressed="false" title="Capa independiente de estado del pavimento IDU (no equivale a huecos reportados)">Pavimento IDU</button>
+          <button type="button" id="toggle-expandir-mapa" class="map-tool-btn d-none d-lg-inline-flex" aria-pressed="false" title="Expandir mapa ocultando paneles laterales">Expandir</button>
+          <button type="button" id="toggle-fullscreen" class="map-tool-btn" aria-pressed="false" title="Modo pantalla completa">⛶</button>
         </div>
 
-        <div id="lista" tabindex="-1">
-          <div class="seccion-header">
-            <h2 class="seccion">Novedades activas y programadas</h2>
-            <p class="fuente mb-0">Despliega una categoría para ver horarios, barrios y reportes ciudadanos.</p>
+        <!-- Navegador discreto de incidentes resaltados por SERAPH (Sección 93 — nunca apila tarjetas gigantes debajo del mapa) -->
+        <div id="seraph-map-stage" class="seraph-nav-pill" hidden aria-live="polite" aria-label="Navegador de novedades resaltadas por SERAPH"></div>
+
+        <!-- Lienzo principal Leaflet -->
+        <div id="mapa" role="region" aria-label="Mapa interactivo de Bogotá por localidades y marcadores"></div>
+
+        <!-- Leyenda compacta colapsable en zona reservada inferior izquierda (sin obstruir atribución OSM) -->
+        <details class="leyenda-flotante" aria-label="Leyenda del mapa">
+          <summary>Leyenda</summary>
+          <div class="leyenda-flotante-body">
+            <span class="ley-item"><span class="ley-dot ley-agua"></span>Agua</span>
+            <span class="ley-item"><span class="ley-dot ley-luz"></span>Electricidad</span>
+            <span class="ley-item"><span class="ley-dot ley-danos"></span>Daños / obras</span>
+            <span class="ley-item"><span class="ley-dot ley-movilidad"></span>Movilidad</span>
+            <span class="ley-item"><span class="ley-dot ley-emergencias"></span>Emergencias</span>
+            <span class="ley-item"><span class="ley-dot ley-oficial"></span>Oficial</span>
+            <span class="ley-item"><span class="ley-dot ley-sinverif"></span>Medio / ciudadano</span>
           </div>
+        </details>
 
-          <details class="grupo agua" id="grupo-agua" open>
-            <summary>
-              <span class="icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg></span>
-              <span class="nombre-grupo">Agua<small id="detalle-agua"></small></span>
-              <span class="total" id="total-agua">0</span>
-            </summary>
-            <div class="cuerpo">
-              <h3 class="subtitulo">Cortes informados</h3>
-              <ul class="list-unstyled" id="cortes-agua"></ul>
-              <h3 class="subtitulo">Reportes ciudadanos (más confirmados primero)</h3>
-              <ul class="list-unstyled" id="reportes-agua"></ul>
-            </div>
-          </details>
+        <!-- Tarjeta inferior compacta para pantallas móviles angostas (< 640px, vinculada al marcador — Sección 99) -->
+        <div id="mobile-incident-card" class="mobile-incident-card" hidden aria-live="polite"></div>
 
-          <details class="grupo luz" id="grupo-luz" open>
-            <summary>
-              <span class="icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 5 13h5l-1 9 9-12h-5z"/></svg></span>
-              <span class="nombre-grupo">Luz<small id="detalle-luz"></small></span>
-              <span class="total" id="total-luz">0</span>
-            </summary>
-            <div class="cuerpo">
-              <h3 class="subtitulo">Cortes informados</h3>
-              <ul class="list-unstyled" id="cortes-luz"></ul>
-              <h3 class="subtitulo">Reportes ciudadanos (más confirmados primero)</h3>
-              <ul class="list-unstyled" id="reportes-luz"></ul>
-            </div>
-          </details>
-
-          <details class="grupo danos" id="grupo-danos" open>
-            <summary>
-              <span class="icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zm-1 6h2v5h-2zm0 7h2v2h-2z" fill-rule="evenodd"/></svg></span>
-              <span class="nombre-grupo">Daños<small id="detalle-danos"></small></span>
-              <span class="total" id="total-danos">0</span>
-            </summary>
-            <div class="cuerpo">
-              <h3 class="subtitulo">Reportes ciudadanos (más confirmados primero)</h3>
-              <ul class="list-unstyled" id="reportes-danos"></ul>
-            </div>
-          </details>
+        <!-- Zona reservada inferior derecha: Avatar flotante SERAPH + Reportar novedad (Sección 98 — sin solape con tarjetas ni marcadores) -->
+        <div class="mapa-fab-zone" id="mapa-fab-zone">
+          <div id="seraph" data-estado="IDLE">
+            <button type="button" id="ofanim" aria-label="Abrir panel de SERAPH" aria-controls="panel-asistente" title="Conversar con SERAPH">
+              <canvas id="ojo" aria-hidden="true" hidden></canvas>
+              <span id="renderer-status">SERAPH</span>
+            </button>
+            <span id="mic-aviso" role="status" hidden></span>
+            <button type="button" aria-describedby="mic-aviso" id="mic-flotante" class="control-mic" aria-pressed="false" hidden>Micrófono</button>
+            <button type="button" id="plegar" aria-label="Minimizar asistente" aria-expanded="true" aria-controls="ofanim">−</button>
+          </div>
+          <button type="button" class="btn btn-danger reportar" id="reportar">+ Reportar novedad</button>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- Columna sticky del mapa -->
-      <aside class="col-mapa" aria-label="Mapa interactivo de Bogotá">
-        <div class="mapa-card">
-          <div class="elegir" id="elegir" hidden>
-            <p class="mb-2"><strong>Marca en el mapa dónde ocurre el problema.</strong></p>
-            <div class="d-flex flex-wrap gap-2">
-              <button type="button" class="btn btn-dark btn-sm" id="usar-ubicacion">Usar mi GPS</button>
-              <button type="button" class="btn btn-outline-dark btn-sm" id="usar-centro">Usar centro del mapa</button>
-              <button type="button" class="btn btn-link btn-sm" id="cancelar-elegir">Cancelar</button>
+    <!-- Panel acoplable y plegable de SERAPH (columna derecha en escritorio / Bottom Sheet 3 estados en móvil — Secciones 85 y 99) -->
+    <aside id="panel-asistente" class="seraph-dock" data-sheet="intermedio" aria-labelledby="titulo-asistente" hidden>
+      <div class="seraph-sheet-bar" id="seraph-sheet-bar" aria-label="Tamaño del panel móvil">
+        <button type="button" class="seraph-sheet-pill" id="seraph-sheet-toggle" aria-label="Cambiar altura del panel de SERAPH">
+          <span class="seraph-sheet-grab" aria-hidden="true"></span>
+        </button>
+        <div class="seraph-sheet-modes" role="group" aria-label="Altura del panel">
+          <button type="button" class="sheet-mode-btn" data-sheet-state="colapsado" aria-pressed="false">Mapa</button>
+          <button type="button" class="sheet-mode-btn" data-sheet-state="intermedio" aria-pressed="true">Mitad</button>
+          <button type="button" class="sheet-mode-btn" data-sheet-state="expandido" aria-pressed="false">Chat</button>
+        </div>
+      </div>
+
+      <header class="seraph-dock-header">
+        <div class="seraph-dock-identidad">
+          <div id="seraph-dock-slot" class="seraph-dock-slot"></div>
+          <div>
+            <h2 id="titulo-asistente" class="mb-0">SERAPH</h2>
+            <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
+              <span id="c-estado-badge" class="badge-estado-seraph" data-state="IDLE">IDLE</span>
+              <span id="c-contexto-chip" class="badge-contexto-seraph">Bogotá</span>
             </div>
           </div>
-
-          <div id="mapa" role="region" aria-label="Mapa de Bogotá por localidades. La misma información está en la lista."></div>
-          <p class="leyenda">Cada indicador muestra la suma de cortes y reportes activos. Selecciona una localidad para acercarte.</p>
         </div>
-      </aside>
-    </div>
+        <div class="d-flex align-items-center gap-1">
+          <button type="button" id="c-limpiar" class="btn btn-outline-dark btn-sm" title="Limpiar memoria de sesión">Nueva charla</button>
+          <button type="button" id="c-cerrar" class="btn btn-outline-dark btn-sm" aria-label="Cerrar panel de SERAPH">✕</button>
+        </div>
+      </header>
+
+      <div class="seraph-dock-subbar">
+        <span id="c-estado" class="fuente" role="status">Listo para ayudarte con Bogotá.</span>
+        <span id="c-fuentes-estado" class="fuente"></span>
+      </div>
+
+      <div class="seraph-voz-bar" aria-label="Controles de voz SUVE">
+        <button type="button" id="c-audio-toggle" class="btn btn-outline-dark btn-sm seraph-voz-btn" aria-pressed="true" title="Activar o silenciar la síntesis de voz (0 consumo cuando está apagado)">Audio: ON</button>
+        <select id="c-voz-proveedor" class="form-select form-select-sm seraph-voz-select" aria-label="Selector de proveedor de voz">
+          <option value="auto">Voz: Auto</option>
+          <option value="lorenzo">Voz: Lorenzo (Edge)</option>
+          <option value="elevenlabs">Voz: ElevenLabs</option>
+        </select>
+        <button type="button" id="c-voz-continua" class="btn btn-outline-dark btn-sm seraph-voz-btn" aria-pressed="false" title="Conversación bidireccional continua por WebSocket (SUVE)">Voz continua</button>
+      </div>
+
+      <div class="chat seraph-chat-scroll" id="chat" role="log" aria-live="polite"></div>
+
+      <form id="form-chat" class="seraph-dock-form">
+        <label class="form-label visually-hidden" for="c-texto">Tu mensaje para SERAPH</label>
+        <textarea class="form-control" id="c-texto" rows="2" maxlength="400" placeholder="Pregunta por cualquier localidad, vía, marcador o novedad…"></textarea>
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+          <button type="submit" class="btn btn-dark btn-sm" id="c-enviar">Enviar</button>
+          <button type="button" class="btn btn-amarillo btn-sm" id="c-voz" aria-pressed="false" hidden>Activar mic</button>
+          <button type="button" class="btn btn-outline-dark btn-sm" id="c-parar" hidden>Detener voz</button>
+          <button type="button" class="btn btn-outline-dark btn-sm" id="c-mapa" hidden>Centrar mapa</button>
+        </div>
+        <p class="fuente mt-1 mb-0" id="c-voz-aviso" hidden>Puedes continuar por texto.</p>
+      </form>
+    </aside>
   </main>
 
-  <button type="button" class="btn btn-danger btn-lg reportar" id="reportar">+ Reportar novedad</button>
-
+  <!-- Diálogos modales -->
   <dialog id="dialogo" aria-labelledby="titulo-dialogo">
     <form id="form-reporte" novalidate>
       <h2 id="titulo-dialogo">Nuevo reporte ciudadano</h2>
@@ -217,7 +313,7 @@
     <div id="publicado" hidden>
       <h2>Reporte publicado</h2>
       <p>Ya está visible en el mapa como reporte ciudadano sin verificar.</p>
-      <p><strong>Esta plataforma no radica solicitudes ante entidades públicas.</strong> Para atención oficial, repórtalo aquí:</p>
+      <p><strong>Esta plataforma no radica solicitudes ante entidades públicas ni sustituye la Línea 123.</strong> Para atención oficial, repórtalo aquí:</p>
       <p id="canal"></p>
       <button type="button" class="btn btn-dark" id="listo">Listo</button>
     </div>
@@ -227,8 +323,8 @@
     <h2 id="titulo-modo">¿Cómo prefieres reportar?</h2>
     <p class="fuente">En ambas opciones podrás revisar y confirmar los datos antes de publicar.</p>
     <button type="button" class="modo" id="modo-asistente">
-      <strong>Asistente por chat o voz</strong>
-      <span>Describe lo que ocurre escribiendo o hablando; el asistente estructura el reporte por ti.</span>
+      <strong>Asistente SERAPH por chat o voz</strong>
+      <span>Describe lo que ocurre escribiendo o hablando; SERAPH prepara el borrador por ti.</span>
     </button>
     <button type="button" class="modo" id="modo-formulario">
       <strong>Formulario directo</strong>
@@ -237,26 +333,9 @@
     <button type="button" class="btn btn-outline-dark mt-2" id="cerrar-modo">Cancelar</button>
   </dialog>
 
-  <dialog id="dialogo-asistente" aria-labelledby="titulo-asistente">
-    <h2 id="titulo-asistente">Asistente de reporte</h2>
-    <p class="fuente">No incluyas datos personales.</p>
-    <div class="chat" id="chat" role="log" aria-live="polite"></div>
-    <form id="form-chat">
-      <label class="form-label visually-hidden" for="c-texto">Tu mensaje</label>
-      <textarea class="form-control" id="c-texto" rows="2" maxlength="300" placeholder="Ej. Hay una fuga de agua grande en la esquina del parque..."></textarea>
-      <div class="d-flex flex-wrap gap-2 mt-2">
-        <button type="submit" class="btn btn-dark" id="c-enviar">Enviar</button>
-        <button type="button" class="btn btn-amarillo" id="c-voz" aria-pressed="false" hidden>Hablar</button>
-        <button type="button" class="btn btn-outline-dark" id="c-cerrar">Cerrar</button>
-      </div>
-      <p class="fuente mt-1 mb-0" id="c-estado" role="status"></p>
-      <p class="fuente mt-1 mb-0" id="c-voz-aviso" hidden>Tu navegador no soporta dictado por voz. Puedes escribir el mensaje normalmente.</p>
-    </form>
-  </dialog>
-
   <dialog id="dialogo-cuenta" aria-labelledby="titulo-cuenta">
-    <h2 id="titulo-cuenta">Alertas por zona</h2>
-    <p class="fuente">Recibe avisos por correo cuando haya cortes o novedades en tus barrios. Acceso sin contraseña mediante código.</p>
+    <h2 id="titulo-cuenta">Alertas inteligentes por zona</h2>
+    <p class="fuente">Recibe avisos por correo cuando haya cortes o novedades en tus barrios. Acceso sin contraseña mediante código. Pilas Bogotá no sustituye a la Línea 123.</p>
     <form id="form-codigo" novalidate>
       <label class="form-label" for="a-correo">Correo electrónico</label>
       <input class="form-control" id="a-correo" type="email" autocomplete="email" placeholder="tu@correo.com" required>
@@ -313,22 +392,48 @@
     </form>
   </dialog>
 
-  <footer class="pie">
-    <div class="container-xl py-4">
-      <h2 class="h6 text-uppercase fw-bold mb-2">Fuentes de datos y alcance</h2>
-      <ul>
-        <li>Cortes programados: Alcaldía de Bogotá (Enel / Acueducto), vía <a href="https://elsu.app/co/bogota" rel="noopener" target="_blank">Elsu (elsu.app)</a>. Fuente no oficial y referencial.</li>
-        <li>Cartografía y sectores catastrales: <a href="https://datosabiertos.bogota.gov.co" rel="noopener" target="_blank">Datos Abiertos Bogotá</a> (CC BY 4.0) y &copy; colaboradores de OpenStreetMap.</li>
-        <li>Reportes ciudadanos: generados por usuarios y sin verificación oficial. Los marcados como "Dato de prueba" son ejemplos de demostración.</li>
-        <li>Privacidad: los correos de alertas nunca son públicos y puedes eliminar tu cuenta en cualquier momento.</li>
-      </ul>
+  <dialog id="dialogo-diagnostico" class="dialogo-ancho" aria-labelledby="titulo-diagnostico">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h2 id="titulo-diagnostico" class="mb-0">Diagnóstico técnico — PUIE &amp; SERAPH</h2>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-amarillo btn-sm" id="diag-refrescar">Refrescar</button>
+        <button type="button" class="btn btn-outline-dark btn-sm" id="cerrar-diagnostico">Cerrar</button>
+      </div>
     </div>
-  </footer>
+    <div id="diag-contenido" class="diag-contenido">Cargando telemetría...</div>
+  </dialog>
+
+  <div id="onboarding-overlay" class="pilas-onboarding" role="dialog" aria-modal="true" aria-labelledby="onb-titulo" hidden></div>
+
+  <dialog id="dialogo-transparencia" class="dialogo-ancho dialogo-transparencia" aria-labelledby="titulo-transparencia">
+    <div class="transp-head">
+      <div>
+        <h2 id="titulo-transparencia" class="mb-0">Cómo funciona Pilas Bogotá</h2>
+        <p class="fuente mb-0">Transparencia sobre fuentes, actualización, verificación y límites reales del sistema.</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-amarillo btn-sm" id="transp-ver-intro">Volver a ver la introducción</button>
+        <button type="button" class="btn btn-outline-dark btn-sm" id="cerrar-transparencia">Cerrar</button>
+      </div>
+    </div>
+    <div id="transp-contenido" class="transp-contenido">Consultando estado real del sistema…</div>
+  </dialog>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/spatial-state.js"></script>
+  <script src="js/seraph-pixel-avatars.js"></script>
+  <script src="js/tarjetas-geoespaciales.js"></script>
   <script src="js/app.js"></script>
   <script src="js/reportar.js"></script>
+  <script src="js/turn-intelligence.js"></script>
+  <script src="js/microfono.js"></script>
+  <script src="js/conversacion.js"></script>
+  <script src="js/eco.js"></script>
+  <script src="js/locucion.js"></script>
+  <script src="js/suve-client.js"></script>
   <script src="js/asistente.js"></script>
+  <script src="js/onboarding.js"></script>
+  <script type="module" src="js/seraph/integracion.js"></script>
   <script src="js/cuenta.js"></script>
 </body>
 </html>

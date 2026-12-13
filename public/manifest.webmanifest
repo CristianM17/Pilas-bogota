@@ -1,0 +1,33 @@
+{
+  "name": "Pilas, Bogotá — Inteligencia Urbana",
+  "short_name": "Pilas Bogotá",
+  "description": "Monitoreo urbano en vivo de cortes de agua, luz, cierres viales, emergencias y reportes ciudadanos en Bogotá con el asistente SERAPH.",
+  "lang": "es-CO",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "categories": ["news", "navigation", "utilities"],
+  "icons": [
+    {
+      "src": "img/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Explorar mapa de Bogotá",
+      "short_name": "Mapa",
+      "url": "/#mapa"
+    },
+    {
+      "name": "Ver novedades recientes",
+      "short_name": "Novedades",
+      "url": "/#lista"
+    }
+  ]
+}

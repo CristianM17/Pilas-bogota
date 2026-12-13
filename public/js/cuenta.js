@@ -7,6 +7,7 @@ document.addEventListener('qp-listo', () => {
   const decir = (texto) => { $('a-estado').textContent = texto; };
 
   function guardarSesion(token) {
+    document.dispatchEvent(new Event('qp-cambio-sesion'));
     try {
       if (token) localStorage.setItem('qp-sesion', token);
       else localStorage.removeItem('qp-sesion');
@@ -54,7 +55,10 @@ document.addEventListener('qp-listo', () => {
   }
 
   $('p-localidad').replaceChildren(...[...nombres].map(([codigo, nombre]) => new Option(nombre, codigo)));
-  const llenarBarrios = () => {
+  const llenarBarrios = async () => {
+    if (!window.QP.barrios().length && window.QP.cargarBarrios) {
+      await window.QP.cargarBarrios();
+    }
     const suyos = window.QP.barrios().filter((b) => b.localidad === $('p-localidad').value);
     $('lista-barrios').replaceChildren(...suyos.map((b) => new Option(b.nombre)));
   };
@@ -65,6 +69,18 @@ document.addEventListener('qp-listo', () => {
     pintar();
     llenarBarrios();
     $('dialogo-cuenta').showModal();
+  });
+  window.QP.revisarAlerta = ({ localidad, barrio, categoria }) => {
+    $('abrir-cuenta').click();
+    $('p-localidad').value = localidad;
+    llenarBarrios();
+    $('p-barrio').value = barrio;
+    $('p-categoria').value = categoria;
+    $('p-agregar').textContent = 'Confirmar y agregar zona';
+    if (window.QP.cuenta) $('p-agregar').focus();
+  };
+  $('dialogo-cuenta').addEventListener('close', () => {
+    $('p-agregar').textContent = 'Agregar zona';
   });
   $('cerrar-cuenta').addEventListener('click', () => $('dialogo-cuenta').close());
 
@@ -97,8 +113,16 @@ document.addEventListener('qp-listo', () => {
     }
   });
 
-  $('p-agregar').addEventListener('click', () => guardar([...window.QP.cuenta.alertas,
-    { categoria: $('p-categoria').value, localidad: $('p-localidad').value, barrio: $('p-barrio').value }]));
+  $('p-agregar').addEventListener('click', async () => {
+    const alerta = { categoria: $('p-categoria').value, localidad: $('p-localidad').value, barrio: $('p-barrio').value.trim() };
+    const existe = (a) => a.localidad === alerta.localidad && a.barrio === alerta.barrio && a.categoria === alerta.categoria;
+    if (window.QP.cuenta.alertas.some(existe)) return decir('Ya tienes esa alerta.');
+    $('p-agregar').disabled = true;
+    try {
+      await guardar([...window.QP.cuenta.alertas, alerta]);
+      if (window.QP.cuenta?.alertas.some(existe)) decir('Alerta guardada.');
+    } finally { $('p-agregar').disabled = false; }
+  });
   $('p-nombre').addEventListener('change', () => guardar(window.QP.cuenta.alertas));
   $('p-salir').addEventListener('click', async () => {
     await leer('api/cuenta/salir', {}).catch((error) => console.error(error));
