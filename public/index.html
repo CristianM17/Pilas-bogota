@@ -143,7 +143,7 @@
 
       <label class="form-label" for="r-descripcion">¿Qué está pasando?</label>
       <textarea class="form-control" id="r-descripcion" rows="3" maxlength="300" required></textarea>
-      <p class="fuente">No escribas nombres, teléfonos ni documentos. El texto puede enviarse a un proveedor externo de IA (OpenAI) para sugerir la categoría.</p>
+      <p class="fuente">No escribas nombres, teléfonos ni documentos.</p>
       <p class="fuente" id="sugerencia" role="status"></p>
 
       <label class="form-label" for="r-categoria">Categoría</label>
@@ -191,7 +191,7 @@
 
   <dialog id="dialogo-asistente" aria-labelledby="titulo-asistente">
     <h2 id="titulo-asistente">Asistente para reportar</h2>
-    <p class="fuente">Lo que escribas o dictes puede enviarse a un proveedor externo de IA (OpenAI). La voz la convierte en texto tu navegador, que puede usar su propio servicio. No des datos personales.</p>
+    <p class="fuente">No des datos personales.</p>
     <div class="chat" id="chat" role="log" aria-live="polite"></div>
     <form id="form-chat">
       <label class="form-label visually-hidden" for="c-texto">Tu mensaje</label>
@@ -253,7 +253,7 @@
       </div>
       <label class="form-label mt-3" for="n-nota">¿Qué cambió?</label>
       <textarea class="form-control" id="n-nota" rows="3" maxlength="300" placeholder="Ejemplo: ya pusieron una valla, pero el hueco sigue"></textarea>
-      <p class="fuente">No escribas nombres, teléfonos ni documentos. El texto puede enviarse a un proveedor externo de IA (OpenAI) para resumir la zona.</p>
+      <p class="fuente">No escribas nombres, teléfonos ni documentos.</p>
       <p id="error-novedad" class="error" role="alert"></p>
       <div class="d-flex gap-2 mt-3">
         <button type="submit" class="btn btn-dark btn-lg" id="guardar-novedad">Guardar</button>
