@@ -166,7 +166,6 @@ async function crearAplicacion() {
 
   app.use((req, res, next) => {
     res.set('X-Content-Type-Options', 'nosniff');
-    res.set('X-Frame-Options', 'DENY');
     res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self)');
     if (req.secure || req.get('x-forwarded-proto') === 'https') {
@@ -176,7 +175,11 @@ async function crearAplicacion() {
     const origin = req.get('origin');
     if (origin) {
       const host = req.get('host');
-      const permitido = origin === `https://${host}` || origin === `http://${host}` || origenesPermitidos.includes(origin);
+      // Detrás de la plataforma el host interno no coincide con el público: se acepta lo que el
+      // navegador marca como mismo origen, que una página ajena no puede falsificar.
+      const publico = String(req.get('x-forwarded-host') || '').split(',')[0].trim();
+      const permitido = req.get('sec-fetch-site') === 'same-origin' || origenesPermitidos.includes(origin)
+        || [host, publico].filter(Boolean).some((h) => origin === `https://${h}` || origin === `http://${h}`);
       if (permitido) {
         res.set('Access-Control-Allow-Origin', origin);
         res.set('Vary', 'Origin');
